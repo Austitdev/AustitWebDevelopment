@@ -1,65 +1,177 @@
-.store-card {
-	border: 1px solid var(--color-border, #ddd);
-	border-radius: 8px;
-	padding: 16px;
-	margin-bottom: 24px;
-	background: var(--color-main-background, #fff);
+/**
+ * austit_store – App-Design im austit Look (dunkle Glasflaechen, Akzent #0080ff).
+ * Alle Klassen sind identisch zur vorherigen Version, nur das Aussehen ist neu.
+ *
+ * SPDX-FileCopyrightText: 2026 austit.de
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+#austit-store {
+	max-width: 1040px;
+	margin: 0 auto;
 }
 
-.store-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-	gap: 12px;
-	margin-bottom: 12px;
-}
-
-.store-grid label {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	font-size: 0.85em;
-	color: var(--color-text-maxcontrast, #666);
-}
-
-.store-grid input {
-	padding: 8px;
-	border: 1px solid var(--color-border, #ccc);
-	border-radius: 6px;
-	font-size: 1em;
+#austit-store h2 {
+	color: var(--austit-text, #f0f3f6);
 }
 
 .store-hint {
 	font-size: 0.85em;
-	color: var(--color-text-maxcontrast, #666);
+	color: var(--color-text-maxcontrast, #8b9299);
+	line-height: 1.5;
 }
 
 .store-msg {
 	font-size: 0.9em;
 	white-space: pre-wrap;
+	color: var(--austit-text, #f0f3f6);
 }
 
-.store-table {
+/* ------------------------------------------------ Kacheln (Glas) */
+
+.store-card {
+	background: color-mix(in srgb, var(--austit-flaeche, #1a1d21) 88%, transparent);
+	border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 18%, transparent);
+	border-radius: var(--border-radius-large, 18px);
+	padding: 22px;
+	margin-bottom: 22px;
+	backdrop-filter: blur(14px);
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.store-card h3 {
+	margin-top: 0;
+	color: var(--austit-text, #f0f3f6);
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.store-card h4 {
+	color: var(--austit-text, #f0f3f6);
+}
+
+/* ------------------------------------------------ Formulare */
+
+.store-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 14px;
+	margin-bottom: 14px;
+}
+
+.store-grid label {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	font-size: 0.85em;
+	color: var(--color-text-maxcontrast, #8b9299);
+}
+
+.store-grid input,
+.store-grid textarea,
+.store-grid select,
+.store-filter,
+#store-script,
+#store-tags-map {
+	background: var(--austit-flaeche-dunkel, #17191c);
+	border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 22%, transparent);
+	border-radius: 10px;
+	padding: 8px 12px;
+	color: var(--austit-text, #f0f3f6);
+	font-size: 0.95em;
+	box-sizing: border-box;
 	width: 100%;
-	border-collapse: collapse;
 }
 
-.store-table th,
-.store-table td {
-	text-align: left;
-	padding: 8px;
-	border-bottom: 1px solid var(--color-border, #eee);
+.store-grid textarea,
+#store-script,
+#store-tags-map {
+	font-family: monospace;
+	font-size: 0.85em;
+}
+
+.store-grid input:focus,
+.store-grid textarea:focus,
+.store-filter:focus,
+#store-script:focus {
+	border-color: var(--austit-akzent, #0080ff);
+	outline: none;
+}
+
+.store-grid input::placeholder,
+.store-grid textarea::placeholder {
+	color: color-mix(in srgb, var(--austit-text, #f0f3f6) 45%, transparent);
+}
+
+#store-managed-groups {
+	min-height: 84px;
+}
+
+.store-wide {
+	grid-column: 1 / -1;
+}
+
+/* ------------------------------------------------ Buttons */
+
+button.primary,
+#store-save-config {
+	background: linear-gradient(135deg, var(--austit-akzent, #0080ff), color-mix(in srgb, var(--austit-akzent, #0080ff) 70%, #003c7d));
+	color: #fff;
+	border: none;
+	border-radius: 10px;
+	padding: 9px 18px;
+	font-weight: 600;
 	font-size: 0.9em;
-	vertical-align: top;
+	cursor: pointer;
+	transition: filter 0.15s ease, transform 0.05s ease;
+}
+
+button.primary:hover,
+#store-save-config:hover {
+	filter: brightness(1.15);
+}
+
+button.primary:active,
+#store-save-config:active {
+	transform: translateY(1px);
+}
+
+.store-install-btn {
+	background: linear-gradient(135deg, var(--austit-akzent, #0080ff), color-mix(in srgb, var(--austit-akzent, #0080ff) 70%, #003c7d));
+	color: #fff;
+	border: none;
+	border-radius: 8px;
+	padding: 6px 14px;
+	font-weight: 600;
+	font-size: 0.85em;
+	cursor: pointer;
+	transition: filter 0.15s ease;
+}
+
+.store-install-btn:hover {
+	filter: brightness(1.15);
+}
+
+.store-install-btn:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
 }
 
 .store-btn-secondary {
 	background: transparent;
-	color: var(--color-primary, #2f8fd0);
-	border: 1px solid var(--color-primary, #2f8fd0);
-	border-radius: 6px;
-	padding: 6px 12px;
+	color: var(--austit-akzent, #0080ff);
+	border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 45%, transparent);
+	border-radius: 8px;
+	padding: 6px 14px;
 	cursor: pointer;
 	font-size: 0.85em;
+	transition: background 0.15s ease;
+}
+
+.store-btn-secondary:hover {
+	background: color-mix(in srgb, var(--austit-akzent, #0080ff) 12%, transparent);
 }
 
 .store-btn-secondary:disabled {
@@ -67,63 +179,108 @@
 	cursor: not-allowed;
 }
 
-.store-install-btn {
-	background: var(--color-primary, #2f8fd0);
-	color: #fff;
-	border: none;
-	border-radius: 6px;
-	padding: 6px 12px;
-	cursor: pointer;
-	font-size: 0.85em;
+.store-filter {
+	width: auto;
+	margin: 0 6px;
+	padding: 5px 10px;
 }
+
+/* ------------------------------------------------ Tabelle */
+
+.store-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.store-table th {
+	text-align: left;
+	font-size: 0.75em;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--color-text-maxcontrast, #8b9299);
+	padding: 10px;
+	border-bottom: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 20%, transparent);
+}
+
+.store-table td {
+	text-align: left;
+	padding: 12px 10px;
+	border-bottom: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 10%, transparent);
+	font-size: 0.9em;
+	vertical-align: top;
+	color: var(--austit-text, #f0f3f6);
+}
+
+.store-table tbody tr {
+	background: color-mix(in srgb, var(--austit-flaeche-dunkel, #17191c) 70%, transparent);
+	transition: background 0.15s ease;
+}
+
+.store-table tbody tr:hover {
+	background: color-mix(in srgb, var(--austit-akzent, #0080ff) 8%, var(--austit-flaeche-dunkel, #17191c));
+}
+
+.store-table tbody tr td:first-child {
+	border-top-left-radius: 10px;
+	border-bottom-left-radius: 10px;
+}
+
+.store-table tbody tr td:last-child {
+	border-top-right-radius: 10px;
+	border-bottom-right-radius: 10px;
+}
+
+.store-table input[type='checkbox'] {
+	accent-color: var(--austit-akzent, #0080ff);
+	width: 16px;
+	height: 16px;
+}
+
+.store-table button + button {
+	margin-left: 8px;
+}
+
+/* ------------------------------------------------ Badges */
 
 .store-badge {
 	display: inline-block;
-	padding: 2px 8px;
-	border-radius: 10px;
-	font-size: 0.8em;
+	padding: 3px 10px;
+	border-radius: 999px;
+	font-size: 0.75em;
 	font-weight: 600;
-	background: #d7ecff;
-	color: #00528c;
+	background: color-mix(in srgb, var(--austit-akzent, #0080ff) 15%, transparent);
+	color: var(--austit-akzent, #0080ff);
+	border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 30%, transparent);
 }
 
 .store-badge-private {
-	background: #fff3cd;
-	color: #7a5c00;
+	background: color-mix(in srgb, #ffb84d 14%, transparent);
+	color: #ffb84d;
+	border-color: color-mix(in srgb, #ffb84d 40%, transparent);
 }
 
 .store-tag-badge {
-	background: #e2f4e2;
-	color: #1e5e20;
+	background: color-mix(in srgb, #57b6ff 10%, transparent);
+	color: #57b6ff;
+	border-color: color-mix(in srgb, #57b6ff 28%, transparent);
+	margin-right: 4px;
 }
 
-.store-filter {
-	margin: 0 12px;
-	padding: 4px;
-	border: 1px solid var(--color-border, #ccc);
-	border-radius: 6px;
-	font-size: 0.85em;
-}
+/* ------------------------------------------------ Skript-Block */
 
 .store-script-row {
 	margin-top: 16px;
 }
 
 #store-script {
-	width: 100%;
-	font-family: monospace;
-	font-size: 0.8em;
-	padding: 12px;
-	border: 1px solid var(--color-border, #ccc);
-	border-radius: 6px;
-	box-sizing: border-box;
 	white-space: pre;
-	background: var(--color-background-dark, #f5f5f5);
-	color: var(--color-main-text, #222);
+	resize: vertical;
+	color: #9fe0ff;
+	background: color-mix(in srgb, #000 45%, var(--austit-flaeche-dunkel, #17191c));
 }
 
 .store-script-actions {
-	margin: 8px 0;
+	margin: 10px 0;
 	display: flex;
 	gap: 8px;
 }
@@ -132,10 +289,53 @@
 	cursor: pointer;
 }
 
-#store-tags-map {
-	font-family: monospace;
-	font-size: 0.85em;
-	padding: 8px;
-	border: 1px solid var(--color-border, #ccc);
-	border-radius: 6px;
+/* ------------------------------------------------ Meldungen */
+
+#store-repos-msg:empty::before,
+#store-available-msg:empty::before {
+	content: '';
+}
+
+.store-msg:empty {
+	display: none;
+}
+
+/* ------------------------------------------------ Responsive */
+
+@media (max-width: 720px) {
+	.store-card {
+		padding: 16px;
+		border-radius: 14px;
+	}
+
+	.store-table th,
+	.store-table td {
+		padding: 8px 6px;
+	}
+
+	.store-table thead {
+		display: none;
+	}
+
+	.store-table tbody tr {
+		display: block;
+		border-radius: 12px;
+		margin-bottom: 10px;
+		border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 12%, transparent);
+	}
+
+	.store-table tbody td {
+		display: flex;
+		justify-content: space-between;
+		gap: 10px;
+		border-bottom: none;
+	}
+
+	.store-table tbody td::before {
+		content: attr(data-label);
+		color: var(--color-text-maxcontrast, #8b9299);
+		font-size: 0.75em;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
 }
