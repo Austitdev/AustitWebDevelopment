@@ -26,6 +26,16 @@
 	</section>
 
 	<?php if ($_['isAdmin']): ?>
+	<section class="store-card" id="store-upload-card">
+		<h3>Eigene App hochladen</h3>
+		<p class="store-hint">Du hast eine eigene App als ZIP (Ordner mit appinfo/info.xml)? Hier kannst du sie hochladen – sie wird installiert, aktiviert und erscheint sofort im Store.</p>
+		<div class="store-suche">
+			<input type="file" id="store-upload-file" accept=".zip,application/zip" />
+			<button type="button" class="store-btn-primary" id="store-upload-btn">Hochladen</button>
+		</div>
+		<p id="store-upload-msg" class="store-hint"></p>
+	</section>
+
 	<section class="store-card" id="store-nc-card">
 		<h3>Mehr Apps aus dem Nextcloud App Store</h3>
 		<div class="store-suche">

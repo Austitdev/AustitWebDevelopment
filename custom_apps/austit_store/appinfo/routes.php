@@ -10,6 +10,7 @@ return [
 		['name' => 'store#enable', 'url' => '/api/enable', 'verb' => 'POST'],
 		['name' => 'store#disable', 'url' => '/api/disable', 'verb' => 'POST'],
 		['name' => 'store#remove', 'url' => '/api/remove', 'verb' => 'POST'],
+		['name' => 'store#upload', 'url' => '/api/upload', 'verb' => 'POST'],
 		['name' => 'store#appstoreSearch', 'url' => '/api/appstore', 'verb' => 'GET'],
 		['name' => 'store#appstoreInstall', 'url' => '/api/appstore', 'verb' => 'POST'],
 		['name' => 'store#getConfig', 'url' => '/api/config', 'verb' => 'GET'],

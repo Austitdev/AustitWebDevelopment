@@ -358,9 +358,50 @@
 		});
 	}
 
+	// ------------------------------------------------------------- Upload
+
+	function eigeneAppHochladen() {
+		var input = $('store-upload-file');
+		var msg = $('store-upload-msg');
+		var btn = $('store-upload-btn');
+		if (!input.files || input.files.length === 0) {
+			msg.textContent = 'Bitte zuerst eine ZIP-Datei auswählen.';
+			return;
+		}
+		var form = new FormData();
+		form.append('appzip', input.files[0]);
+		form.append('requesttoken', token());
+		busy(btn, 'Lädt hoch …');
+		msg.textContent = '';
+		fetch(base + '/api/upload', { method: 'POST', body: form }).then(function (res) {
+			return res.json().then(function (data) {
+				if (!res.ok) {
+					throw new Error(data.error || ('HTTP ' + res.status));
+				}
+				return data;
+			});
+		}).then(function (data) {
+			unbusy(btn);
+			input.value = '';
+			var textValue = 'App „' + data.appId + '“ (Version ' + (data.version || '?') + ') wurde installiert und aktiviert.';
+			if (data.backedUp) {
+				textValue += ' Vorherige Version wurde gesichert.';
+			}
+			msg.textContent = textValue;
+			loadApps();
+		}).catch(function (e) {
+			unbusy(btn);
+			msg.textContent = e.message;
+		});
+	}
+
 	// ---------------------------------------------------------------- Start
 
 	document.addEventListener('DOMContentLoaded', function () {
+		var uploadBtn = $('store-upload-btn');
+		if (uploadBtn) {
+			uploadBtn.addEventListener('click', eigeneAppHochladen);
+		}
 		var searchBtn = $('store-nc-search-btn');
 		if (searchBtn) {
 			searchBtn.addEventListener('click', sucheNcApps);

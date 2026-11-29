@@ -317,6 +317,51 @@ class StoreController extends Controller {
 		return new DataResponse(['removed' => $appId]);
 	}
 
+	// ------------------------------------------------------------- Eigene Apps
+
+	/**
+	 * Laedt eine eigene App als ZIP hoch (Ordner mit appinfo/info.xml),
+	 * installiert sie nach custom_apps und aktiviert sie.
+	 */
+	public function upload(): DataResponse {
+		try {
+			$this->assertAdmin();
+		} catch (\OCP\AppFramework\Http\Exception\ForbiddenException $e) {
+			return new DataResponse(['error' => $e->getMessage()], 403);
+		}
+		$file = $this->request->getUploadedFile('appzip');
+		if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+			return new DataResponse(['error' => 'Bitte eine ZIP-Datei der App auswählen.'], 400);
+		}
+		if (($file['size'] ?? 0) < 1 || !is_uploaded_file((string)$file['tmp_name'])) {
+			return new DataResponse(['error' => 'Die hochgeladene Datei ist leer.'], 400);
+		}
+		if (($file['size'] ?? 0) > 400 * 1024 * 1024) {
+			return new DataResponse(['error' => 'Die App ist größer als 400 MB.'], 400);
+		}
+		$handle = fopen((string)$file['tmp_name'], 'rb');
+		if ($handle === false) {
+			return new DataResponse(['error' => 'Datei konnte nicht gelesen werden.'], 500);
+		}
+		$zipBytes = (string)stream_get_contents($handle);
+		fclose($handle);
+
+		try {
+			$result = $this->installer->installFromZip($zipBytes);
+		} catch (\RuntimeException $e) {
+			return new DataResponse(['error' => 'Installation fehlgeschlagen: ' . $e->getMessage()], 400);
+		}
+
+		$occ = $this->runOcc(['app:enable', $result['appId']]);
+		return new DataResponse([
+			'appId' => $result['appId'],
+			'version' => $result['version'],
+			'previousVersion' => $result['previousVersion'],
+			'backedUp' => $result['backedUp'],
+			'occ' => $occ,
+		]);
+	}
+
 	// ----------------------------------------------------- Nextcloud App Store
 
 	/**
