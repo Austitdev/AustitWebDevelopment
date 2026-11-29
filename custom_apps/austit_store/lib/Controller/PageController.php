@@ -9,6 +9,7 @@ use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\TemplateResponse;
+use OCP\App\IAppManager;
 use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IURLGenerator;
@@ -20,6 +21,7 @@ class PageController extends Controller {
 		private IURLGenerator $urlGenerator,
 		private IUserSession $userSession,
 		private IGroupManager $groupManager,
+		private IAppManager $appManager,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -33,9 +35,12 @@ class PageController extends Controller {
 		}
 
 		$admin = $this->groupManager->isAdmin($user->getUID());
+		// Versions-Anhang verhindert, dass Browser nach Updates altes JS/CSS
+		// aus dem Cache nutzen (sonst bleibt der Store beim Laden stehen).
+		$version = rawurlencode($this->appManager->getAppVersion(Application::APP_ID));
 		return new TemplateResponse(Application::APP_ID, 'main', [
-			'cssUrl' => $this->urlGenerator->linkTo(Application::APP_ID, 'css/store.css'),
-			'jsUrl' => $this->urlGenerator->linkTo(Application::APP_ID, 'js/store.js'),
+			'cssUrl' => $this->urlGenerator->linkTo(Application::APP_ID, 'css/store.css') . '?v=' . $version,
+			'jsUrl' => $this->urlGenerator->linkTo(Application::APP_ID, 'js/store.js') . '?v=' . $version,
 			'isAdmin' => $admin,
 			'storeIcon' => $this->urlGenerator->imagePath(Application::APP_ID, 'app.svg'),
 		]);
