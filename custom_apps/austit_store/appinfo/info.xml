@@ -1,10 +1,14 @@
 <?xml version="1.0"?>
+<!--
+ - SPDX-FileCopyrightText: 2026 austit.de
+ - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
 <info>
 	<id>austit_store</id>
-	<name>Austit App Store</name>
-	<summary>App-Verwaltung für Admins mit persönlicher App-Auswahl für Nutzer.</summary>
-	<description><![CDATA[Admins installieren Apps aus GitHub-Repositories und verwalten Gruppenfreigaben sowie systemweite Standard-Apps. Nutzer wählen freigegebene, installierte Apps persönlich im Store aus; die technische Aktivierung bleibt instanzweit und wird von Admins verwaltet.]]></description>
-	<version>1.1.0</version>
+	<name>Austit Store</name>
+	<summary>App-Verwaltung mit grafischen Freigaben und Nextcloud-App-Store-Integration.</summary>
+	<description><![CDATA[Der eigene App-Store der austit Cloud: Die mitgelieferten Apps unter custom_apps werden als Kacheln angezeigt, Freigaben für alle Nutzer oder einzelne Gruppen werden per Klick auf Chips gesetzt. Zusätzlich lassen sich weitere Apps direkt aus dem Nextcloud App Store hinzufügen. Kein GitHub, keine Textfelder – alles grafisch.]]></description>
+	<version>1.2.0</version>
 	<licence>agpl</licence>
 	<author>austit</author>
 	<namespace>AustitStore</namespace>
@@ -17,6 +21,7 @@
 		<navigation>
 			<name>Austit Store</name>
 			<route>austit_store.page.index</route>
+			<icon>app.svg</icon>
 			<order>6</order>
 		</navigation>
 	</navigations>

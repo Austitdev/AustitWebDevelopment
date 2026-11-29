@@ -1,6 +1,6 @@
 /**
  * austit_store – App-Design im austit Look (dunkle Glasflaechen, Akzent #0080ff).
- * Alle Klassen sind identisch zur vorherigen Version, nur das Aussehen ist neu.
+ * Komplett grafische Oberflaeche: Kacheln, Chips, Schalter – keine Formularfelder.
  *
  * SPDX-FileCopyrightText: 2026 austit.de
  * SPDX-License-Identifier: AGPL-3.0-or-later
@@ -13,18 +13,45 @@
 
 #austit-store h2 {
 	color: var(--austit-text, #f0f3f6);
+	margin: 0;
 }
 
 .store-hint {
-	font-size: 0.85em;
+	font-size: 0.9em;
 	color: var(--color-text-maxcontrast, #8b9299);
 	line-height: 1.5;
 }
 
 .store-msg {
 	font-size: 0.9em;
-	white-space: pre-wrap;
+	padding: 10px 16px;
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--austit-akzent, #0080ff) 14%, transparent);
+	border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 30%, transparent);
 	color: var(--austit-text, #f0f3f6);
+}
+
+.store-msg-error {
+	background: color-mix(in srgb, #ff8080 14%, transparent);
+	border-color: #ff8080;
+}
+
+/* ------------------------------------------------ Kopf */
+
+.store-kopf {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	margin-bottom: 20px;
+}
+
+.store-logo {
+	width: 52px;
+	height: 52px;
+	border-radius: 14px;
+	background: color-mix(in srgb, var(--austit-akzent, #0080ff) 18%, transparent);
+	padding: 8px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
 /* ------------------------------------------------ Kacheln (Glas) */
@@ -42,129 +69,199 @@
 .store-card h3 {
 	margin-top: 0;
 	color: var(--austit-text, #f0f3f6);
+}
+
+/* ------------------------------------------------ App-Kachel-Raster */
+
+.store-grid-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+	gap: 16px;
+	margin-top: 16px;
+}
+
+.store-app-kachel {
+	background: color-mix(in srgb, var(--austit-flaeche-dunkel, #17191c) 90%, transparent);
+	border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 14%, transparent);
+	border-radius: 16px;
+	padding: 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	transition: border-color 0.15s ease, transform 0.1s ease;
+}
+
+.store-app-kachel:hover {
+	border-color: color-mix(in srgb, var(--austit-akzent, #0080ff) 40%, transparent);
+	transform: translateY(-2px);
+}
+
+.store-app-kopf {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.store-app-icon {
+	width: 44px;
+	height: 44px;
+	border-radius: 12px;
+	background: #000;
+	object-fit: contain;
+	flex-shrink: 0;
+	padding: 4px;
+}
+
+.store-app-icon-buchstabe {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 1.3em;
+	font-weight: 700;
+	color: var(--austit-akzent, #0080ff);
+	background: color-mix(in srgb, var(--austit-akzent, #0080ff) 15%, transparent);
+	border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 30%, transparent);
+}
+
+.store-app-titelwrap {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.store-app-name {
+	color: var(--austit-text, #f0f3f6);
+	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.store-app-version,
+.store-app-beschreibung {
+	color: var(--color-text-maxcontrast, #8b9299);
+	font-size: 0.82em;
+}
+
+.store-app-beschreibung {
+	margin: 0;
+	line-height: 1.4;
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+}
+
+/* ------------------------------------------------ Badges */
+
+.store-badge {
+	display: inline-block;
+	padding: 3px 10px;
+	border-radius: 999px;
+	font-size: 0.72em;
+	font-weight: 600;
+	white-space: nowrap;
+	border: 1px solid transparent;
+	flex-shrink: 0;
+}
+
+.store-badge-an,
+.store-badge-system {
+	background: color-mix(in srgb, var(--austit-akzent, #0080ff) 15%, transparent);
+	color: var(--austit-akzent, #0080ff);
+	border-color: color-mix(in srgb, var(--austit-akzent, #0080ff) 30%, transparent);
+}
+
+.store-badge-gruppen {
+	background: color-mix(in srgb, #57b6ff 10%, transparent);
+	color: #57b6ff;
+	border-color: color-mix(in srgb, #57b6ff 28%, transparent);
+}
+
+.store-badge-aus {
+	background: color-mix(in srgb, #8b9299 12%, transparent);
+	color: #8b9299;
+	border-color: color-mix(in srgb, #8b9299 30%, transparent);
+}
+
+/* ------------------------------------------------ Freigabe-Chips */
+
+.store-freigabe {
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
-	gap: 10px;
+	gap: 8px;
+	padding-top: 12px;
+	border-top: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 10%, transparent);
 }
 
-.store-card h4 {
-	color: var(--austit-text, #f0f3f6);
-}
-
-/* ------------------------------------------------ Formulare */
-
-.store-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-	gap: 14px;
-	margin-bottom: 14px;
-}
-
-.store-grid label {
-	display: flex;
-	flex-direction: column;
-	gap: 5px;
-	font-size: 0.85em;
+.store-freigabe-titel {
+	font-size: 0.75em;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
 	color: var(--color-text-maxcontrast, #8b9299);
-}
-
-.store-grid input,
-.store-grid textarea,
-.store-grid select,
-.store-filter,
-#store-script,
-#store-tags-map {
-	background: var(--austit-flaeche-dunkel, #17191c);
-	border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 22%, transparent);
-	border-radius: 10px;
-	padding: 8px 12px;
-	color: var(--austit-text, #f0f3f6);
-	font-size: 0.95em;
-	box-sizing: border-box;
 	width: 100%;
 }
 
-.store-grid textarea,
-#store-script,
-#store-tags-map {
-	font-family: monospace;
-	font-size: 0.85em;
+.store-chip {
+	background: transparent;
+	border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 25%, transparent);
+	color: var(--color-text-maxcontrast, #8b9299);
+	border-radius: 999px;
+	padding: 5px 14px;
+	font-size: 0.82em;
+	cursor: pointer;
+	transition: all 0.15s ease;
 }
 
-.store-grid input:focus,
-.store-grid textarea:focus,
-.store-filter:focus,
-#store-script:focus {
-	border-color: var(--austit-akzent, #0080ff);
-	outline: none;
+.store-chip:hover {
+	border-color: color-mix(in srgb, var(--austit-akzent, #0080ff) 55%, transparent);
+	color: var(--austit-text, #f0f3f6);
 }
 
-.store-grid input::placeholder,
-.store-grid textarea::placeholder {
-	color: color-mix(in srgb, var(--austit-text, #f0f3f6) 45%, transparent);
+.store-chip-an {
+	background: linear-gradient(135deg, var(--austit-akzent, #0080ff), color-mix(in srgb, var(--austit-akzent, #0080ff) 70%, #003c7d));
+	border-color: transparent;
+	color: #fff;
+	font-weight: 600;
 }
 
-#store-managed-groups {
-	min-height: 84px;
-}
-
-.store-wide {
-	grid-column: 1 / -1;
+.store-freigabe-keine {
+	font-size: 0.78em;
+	color: #8b9299;
+	font-style: italic;
 }
 
 /* ------------------------------------------------ Buttons */
 
-button.primary,
-#store-save-config {
+.store-btn-primary {
 	background: linear-gradient(135deg, var(--austit-akzent, #0080ff), color-mix(in srgb, var(--austit-akzent, #0080ff) 70%, #003c7d));
 	color: #fff;
 	border: none;
 	border-radius: 10px;
-	padding: 9px 18px;
+	padding: 8px 16px;
 	font-weight: 600;
-	font-size: 0.9em;
+	font-size: 0.85em;
 	cursor: pointer;
 	transition: filter 0.15s ease, transform 0.05s ease;
 }
 
-button.primary:hover,
-#store-save-config:hover {
+.store-btn-primary:hover {
 	filter: brightness(1.15);
 }
 
-button.primary:active,
-#store-save-config:active {
+.store-btn-primary:active {
 	transform: translateY(1px);
-}
-
-.store-install-btn {
-	background: linear-gradient(135deg, var(--austit-akzent, #0080ff), color-mix(in srgb, var(--austit-akzent, #0080ff) 70%, #003c7d));
-	color: #fff;
-	border: none;
-	border-radius: 8px;
-	padding: 6px 14px;
-	font-weight: 600;
-	font-size: 0.85em;
-	cursor: pointer;
-	transition: filter 0.15s ease;
-}
-
-.store-install-btn:hover {
-	filter: brightness(1.15);
-}
-
-.store-install-btn:disabled {
-	opacity: 0.45;
-	cursor: not-allowed;
 }
 
 .store-btn-secondary {
 	background: transparent;
 	color: var(--austit-akzent, #0080ff);
 	border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 45%, transparent);
-	border-radius: 8px;
-	padding: 6px 14px;
+	border-radius: 10px;
+	padding: 7px 14px;
 	cursor: pointer;
 	font-size: 0.85em;
 	transition: background 0.15s ease;
@@ -174,130 +271,116 @@ button.primary:active,
 	background: color-mix(in srgb, var(--austit-akzent, #0080ff) 12%, transparent);
 }
 
-.store-btn-secondary:disabled {
-	opacity: 0.5;
+.store-btn-gefahr {
+	background: transparent;
+	color: #ff8080;
+	border: 1px solid color-mix(in srgb, #ff8080 45%, transparent);
+	border-radius: 10px;
+	padding: 7px 14px;
+	cursor: pointer;
+	font-size: 0.85em;
+}
+
+.store-btn-gefahr:hover {
+	background: color-mix(in srgb, #ff8080 12%, transparent);
+}
+
+button:disabled {
+	opacity: 0.45;
 	cursor: not-allowed;
 }
 
-.store-filter {
-	width: auto;
-	margin: 0 6px;
-	padding: 5px 10px;
-}
-
-/* ------------------------------------------------ Tabelle */
-
-.store-table {
-	width: 100%;
-	border-collapse: collapse;
-}
-
-.store-table th {
-	text-align: left;
-	font-size: 0.75em;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--color-text-maxcontrast, #8b9299);
-	padding: 10px;
-	border-bottom: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 20%, transparent);
-}
-
-.store-table td {
-	text-align: left;
-	padding: 12px 10px;
-	border-bottom: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 10%, transparent);
-	font-size: 0.9em;
-	vertical-align: top;
-	color: var(--austit-text, #f0f3f6);
-}
-
-.store-table tbody tr {
-	background: color-mix(in srgb, var(--austit-flaeche-dunkel, #17191c) 70%, transparent);
-	transition: background 0.15s ease;
-}
-
-.store-table tbody tr:hover {
-	background: color-mix(in srgb, var(--austit-akzent, #0080ff) 8%, var(--austit-flaeche-dunkel, #17191c));
-}
-
-.store-table tbody tr td:first-child {
-	border-top-left-radius: 10px;
-	border-bottom-left-radius: 10px;
-}
-
-.store-table tbody tr td:last-child {
-	border-top-right-radius: 10px;
-	border-bottom-right-radius: 10px;
-}
-
-.store-table input[type='checkbox'] {
-	accent-color: var(--austit-akzent, #0080ff);
-	width: 16px;
-	height: 16px;
-}
-
-.store-table button + button {
-	margin-left: 8px;
-}
-
-/* ------------------------------------------------ Badges */
-
-.store-badge {
-	display: inline-block;
-	padding: 3px 10px;
-	border-radius: 999px;
-	font-size: 0.75em;
-	font-weight: 600;
-	background: color-mix(in srgb, var(--austit-akzent, #0080ff) 15%, transparent);
-	color: var(--austit-akzent, #0080ff);
-	border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 30%, transparent);
-}
-
-.store-badge-private {
-	background: color-mix(in srgb, #ffb84d 14%, transparent);
-	color: #ffb84d;
-	border-color: color-mix(in srgb, #ffb84d 40%, transparent);
-}
-
-.store-tag-badge {
-	background: color-mix(in srgb, #57b6ff 10%, transparent);
-	color: #57b6ff;
-	border-color: color-mix(in srgb, #57b6ff 28%, transparent);
-	margin-right: 4px;
-}
-
-/* ------------------------------------------------ Skript-Block */
-
-.store-script-row {
-	margin-top: 16px;
-}
-
-#store-script {
-	white-space: pre;
-	resize: vertical;
-	color: #9fe0ff;
-	background: color-mix(in srgb, #000 45%, var(--austit-flaeche-dunkel, #17191c));
-}
-
-.store-script-actions {
-	margin: 10px 0;
+.store-app-aktionen {
 	display: flex;
-	gap: 8px;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
 }
 
-.store-script-actions button {
+/* ------------------------------------------------ Schalter (Nutzer) */
+
+.store-schalter-wrap {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
 	cursor: pointer;
+	user-select: none;
 }
 
-/* ------------------------------------------------ Meldungen */
+.store-schalter {
+	position: absolute;
+	opacity: 0;
+	width: 0;
+	height: 0;
+}
 
-#store-repos-msg:empty::before,
-#store-available-msg:empty::before {
+.store-schalter-bahn {
+	width: 46px;
+	height: 26px;
+	border-radius: 999px;
+	background: color-mix(in srgb, #000 40%, var(--austit-flaeche-dunkel, #17191c));
+	border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 25%, transparent);
+	position: relative;
+	transition: background 0.2s ease;
+	flex-shrink: 0;
+}
+
+.store-schalter-bahn::after {
 	content: '';
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 19px;
+	height: 19px;
+	border-radius: 50%;
+	background: #8b9299;
+	transition: all 0.2s ease;
 }
 
-.store-msg:empty {
-	display: none;
+.store-schalter:checked + .store-schalter-bahn {
+	background: linear-gradient(135deg, var(--austit-akzent, #0080ff), color-mix(in srgb, var(--austit-akzent, #0080ff) 70%, #003c7d));
+}
+
+.store-schalter:checked + .store-schalter-bahn::after {
+	left: 23px;
+	background: #fff;
+}
+
+.store-schalter:disabled + .store-schalter-bahn {
+	opacity: 0.5;
+}
+
+.store-schalter-text {
+	font-size: 0.82em;
+	color: var(--color-text-maxcontrast, #8b9299);
+}
+
+/* ------------------------------------------------ Nextcloud-Store-Suche */
+
+.store-suche {
+	display: flex;
+	gap: 10px;
+	flex-wrap: wrap;
+	margin: 8px 0 14px;
+}
+
+.store-suche input {
+	flex: 1 1 260px;
+	background: var(--austit-flaeche-dunkel, #17191c);
+	border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 22%, transparent);
+	border-radius: 10px;
+	padding: 10px 14px;
+	color: var(--austit-text, #f0f3f6);
+	font-size: 0.95em;
+}
+
+.store-suche input:focus {
+	border-color: var(--austit-akzent, #0080ff);
+	outline: none;
+}
+
+.store-suche input::placeholder {
+	color: color-mix(in srgb, var(--austit-text, #f0f3f6) 45%, transparent);
 }
 
 /* ------------------------------------------------ Responsive */
@@ -308,34 +391,12 @@ button.primary:active,
 		border-radius: 14px;
 	}
 
-	.store-table th,
-	.store-table td {
-		padding: 8px 6px;
+	.store-grid-cards {
+		grid-template-columns: 1fr;
 	}
 
-	.store-table thead {
-		display: none;
-	}
-
-	.store-table tbody tr {
-		display: block;
-		border-radius: 12px;
-		margin-bottom: 10px;
-		border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 12%, transparent);
-	}
-
-	.store-table tbody td {
-		display: flex;
-		justify-content: space-between;
-		gap: 10px;
-		border-bottom: none;
-	}
-
-	.store-table tbody td::before {
-		content: attr(data-label);
-		color: var(--color-text-maxcontrast, #8b9299);
-		font-size: 0.75em;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
+	.store-kopf {
+		flex-direction: column;
+		text-align: center;
 	}
 }

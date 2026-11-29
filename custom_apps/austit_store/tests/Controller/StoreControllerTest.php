@@ -9,13 +9,16 @@ declare(strict_types=1);
 
 namespace OCA\AustitStore\Tests\Controller;
 
+use OC\App\AppStore\Fetcher\AppFetcher;
+use OC\Installer;
 use OCA\AustitStore\Controller\StoreController;
-use OCA\AustitStore\Service\GitHubService;
 use OCA\AustitStore\Service\InstallerService;
+use OCP\App\IAppManager;
 use OCP\IConfig;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IRequest;
+use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -25,39 +28,114 @@ final class StoreControllerTest extends TestCase {
 	private IRequest&MockObject $request;
 	private IUserSession&MockObject $userSession;
 	private IGroupManager&MockObject $groupManager;
-	private GitHubService&MockObject $github;
 	private InstallerService&MockObject $installer;
 	private IConfig&MockObject $config;
+	private IAppManager&MockObject $appManager;
+	private AppFetcher&MockObject $appFetcher;
+	private Installer&MockObject $ncInstaller;
+	private IURLGenerator&MockObject $urlGenerator;
 	private array $appConfigValues;
+	private array $userValues = [];
 
 	protected function setUp(): void {
 		parent::setUp();
 		$this->request = $this->createMock(IRequest::class);
 		$this->userSession = $this->createMock(IUserSession::class);
 		$this->groupManager = $this->createMock(IGroupManager::class);
-		$this->github = $this->createMock(GitHubService::class);
 		$this->installer = $this->createMock(InstallerService::class);
 		$this->config = $this->createMock(IConfig::class);
+		$this->appManager = $this->createMock(IAppManager::class);
+		$this->appFetcher = $this->createMock(AppFetcher::class);
+		$this->ncInstaller = $this->createMock(Installer::class);
+		$this->urlGenerator = $this->createMock(IURLGenerator::class);
 
 		$this->groupManager->method('isAdmin')->willReturn(false);
 		$this->userSession->method('getUser')->willReturn($this->user('alice'));
 		$this->appConfigValues = [
 			'austit_store:user_apps' => '{"esign":[]}',
 			'austit_store:system_apps' => '[]',
+			'esign:enabled' => 'yes',
+			'austit_tickets:enabled' => 'no',
 		];
 		$this->config->method('getAppValue')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => $this->appConfigValues[$app . ':' . $key] ?? $default
 		);
+		$this->config->method('getUserValue')->willReturnCallback(
+			fn (string $userId, string $app, string $key, string $default = ''): string => $this->userValues[$app . ':' . $key] ?? $default
+		);
 	}
 
-	public function testUserSelectionIsStoredWithoutChangingInstanceAppState(): void {
+	private function user(string $uid): IUser&MockObject {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn($uid);
+		return $user;
+	}
+
+	private function controller(): StoreController {
+		return new StoreController(
+			$this->request,
+			$this->userSession,
+			$this->groupManager,
+			$this->installer,
+			$this->config,
+			$this->appManager,
+			$this->appFetcher,
+			$this->ncInstaller,
+			$this->urlGenerator,
+		);
+	}
+
+	public function testAppsOnlyShowsReleasedAppsToUser(): void {
+		$this->request->method('getParam')->willReturn(null);
+		$this->installer->method('listCustomApps')->willReturn([
+			['id' => 'esign', 'name' => 'eSign', 'version' => '1.0', 'enabled' => true],
+			['id' => 'austit_tickets', 'name' => 'Tickets', 'version' => '1.0', 'enabled' => true],
+		]);
+		$this->appManager->method('getAppPath')->willReturn('');
+
+		$response = $this->controller()->apps();
+
+		$this->assertSame(200, $response->getStatus());
+		$data = $response->getData();
+		$this->assertFalse($data['isAdmin']);
+		$this->assertSame(['esign'], array_column($data['apps'], 'id'));
+	}
+
+	public function testAppsIncludesFreigabeAndEnabledStateForAdmin(): void {
+		$this->groupManager->method('isAdmin')->willReturn(true);
+		$this->request->method('getParam')->willReturn(null);
+		$this->installer->method('listCustomApps')->willReturn([
+			['id' => 'esign', 'name' => 'eSign', 'version' => '1.0', 'enabled' => true],
+			['id' => 'austit_tickets', 'name' => 'Tickets', 'version' => '1.0', 'enabled' => true],
+		]);
+		$this->appManager->method('getAppPath')->willReturn('');
+		$group = $this->createMock(IGroup::class);
+		$group->method('getGID')->willReturn('unternehmen');
+		$group->method('getDisplayName')->willReturn('unternehmen');
+		$this->groupManager->method('search')->willReturn([$group]);
+
+		$response = $this->controller()->apps();
+
+		$data = $response->getData();
+		$this->assertTrue($data['isAdmin']);
+		$this->assertSame([['id' => 'unternehmen', 'name' => 'unternehmen']], $data['groups']);
+		$appsById = [];
+		foreach ($data['apps'] as $app) {
+			$appsById[$app['id']] = $app;
+		}
+		$this->assertSame([], $appsById['esign']['freigabe']);
+		$this->assertNull($appsById['austit_tickets']['freigabe']);
+		$this->assertTrue($appsById['esign']['enabled']);
+		$this->assertFalse($appsById['austit_tickets']['enabled']);
+	}
+
+	public function testSetSelectionStoresPersonalChoiceOnly(): void {
 		$this->request->method('getParam')->willReturnCallback(static fn (string $key): mixed => match ($key) {
 			'appId' => 'esign',
 			'selected' => true,
 			default => null,
 		});
-		$this->installer->method('listCustomApps')->willReturn([['id' => 'esign', 'name' => 'eSign', 'version' => '1.0']]);
-		$this->config->method('getUserValue')->willReturn('[]');
+		$this->installer->method('listCustomApps')->willReturn([['id' => 'esign', 'name' => 'eSign', 'version' => '1.0', 'enabled' => true]]);
 		$this->config->expects($this->once())
 			->method('setUserValue')
 			->with('alice', 'austit_store', 'selected_apps', '["esign"]');
@@ -68,153 +146,39 @@ final class StoreControllerTest extends TestCase {
 		$this->assertSame(['appId' => 'esign', 'selected' => true], $response->getData());
 	}
 
-	public function testUserCannotDeselectSystemApp(): void {
+	public function testUserCannotSelectUnreleasedApp(): void {
 		$this->request->method('getParam')->willReturnCallback(static fn (string $key): mixed => match ($key) {
-			'appId' => 'files',
-			'selected' => false,
-			default => null,
-		});
-		$this->appConfigValues = array_replace($this->appConfigValues, [
-			'austit_store:system_apps' => '["files"]',
-			'austit_store:user_apps' => '{}',
-		]);
-		$this->config->expects($this->never())->method('setUserValue');
-
-		$response = $this->controller()->setSelection();
-
-		$this->assertSame(403, $response->getStatus());
-	}
-
-	public function testUserCannotSelectAnAppRestrictedToAnotherGroup(): void {
-		$this->request->method('getParam')->willReturnCallback(static fn (string $key): mixed => match ($key) {
-			'appId' => 'esign',
+			'appId' => 'austit_tickets',
 			'selected' => true,
 			default => null,
 		});
-		$this->appConfigValues['austit_store:user_apps'] = '{"esign":["staff"]}';
-		$this->groupManager->method('getUserGroups')->willReturn([]);
-		$this->config->expects($this->never())->method('setUserValue');
+		$this->installer->method('listCustomApps')->willReturn([['id' => 'austit_tickets', 'name' => 'Tickets', 'version' => '1.0', 'enabled' => true]]);
 
 		$response = $this->controller()->setSelection();
 
 		$this->assertSame(403, $response->getStatus());
 	}
 
-	public function testNonAdminCannotInstallApps(): void {
-		$this->github->expects($this->never())->method('downloadZipball');
-		$this->installer->expects($this->never())->method('installFromZip');
+	public function testSetConfigWithoutParametersChangesNothing(): void {
+		$this->groupManager->method('isAdmin')->willReturn(true);
+		$this->request->method('getParam')->willReturn(null);
 
-		$response = $this->controller()->install();
+		$this->config->expects($this->never())->method('setAppValue');
 
-		$this->assertSame(403, $response->getStatus());
+		$response = $this->controller()->setConfig();
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['ok' => true], $response->getData());
 	}
 
-	public function testGroupManagerCannotInstallFromUnapprovedRepository(): void {
-		$this->appConfigValues['austit_store:group_managers'] = '{"alice":["class-a"]}';
-		$this->groupManager->method('get')->with('class-a')->willReturn($this->createMock(IGroup::class));
+	public function testNonAdminCannotEnableApps(): void {
 		$this->request->method('getParam')->willReturnCallback(static fn (string $key): mixed => match ($key) {
-			'repo' => 'Austitdev/Unapproved',
-			'groups' => ['class-a'],
+			'appId' => 'esign',
 			default => null,
 		});
-		$this->github->expects($this->never())->method('downloadZipball');
-		$this->installer->expects($this->never())->method('installFromZip');
 
-		$response = $this->controller()->install();
+		$response = $this->controller()->enable();
 
 		$this->assertSame(403, $response->getStatus());
-	}
-
-	public function testGroupManagerCannotInstallForUnassignedGroup(): void {
-		$this->appConfigValues['austit_store:group_managers'] = '{"alice":["class-a"]}';
-		$this->appConfigValues['austit_store:approved_repos'] = '["Austitdev/Approved"]';
-		$this->groupManager->method('get')->with('class-a')->willReturn($this->createMock(IGroup::class));
-		$this->request->method('getParam')->willReturnCallback(static fn (string $key): mixed => match ($key) {
-			'repo' => 'Austitdev/Approved',
-			'groups' => ['class-b'],
-			default => null,
-		});
-		$this->github->expects($this->never())->method('downloadZipball');
-		$this->installer->expects($this->never())->method('installFromZip');
-
-		$response = $this->controller()->install();
-
-		$this->assertSame(403, $response->getStatus());
-	}
-
-	public function testGroupManagerCannotUpdateAppEnabledOutsideManagedGroups(): void {
-		$this->appConfigValues = array_replace($this->appConfigValues, [
-			'austit_store:group_managers' => '{"alice":["class-a"]}',
-			'austit_store:approved_repos' => '["Austitdev/Approved"]',
-			'austit_store:user_apps' => '{"esign":["class-a"]}',
-			'esign:enabled' => '["other-group"]',
-		]);
-		$this->groupManager->method('get')->with('class-a')->willReturn($this->createMock(IGroup::class));
-		$this->request->method('getParam')->willReturnCallback(static fn (string $key): mixed => match ($key) {
-			'repo' => 'Austitdev/Approved',
-			'groups' => ['class-a'],
-			default => null,
-		});
-		$this->github->method('listRepos')->willReturn([[
-			'name' => 'Approved',
-			'full_name' => 'Austitdev/Approved',
-			'description' => '',
-			'updated_at' => '',
-			'private' => false,
-			'default_branch' => 'main',
-		]]);
-		$this->github->method('downloadZipball')->with('Austitdev', 'Approved', 'main')->willReturn('zip-bytes');
-		$this->installer->method('inspectZip')->with('zip-bytes')->willReturn(['appId' => 'esign', 'version' => '1.0']);
-		$this->installer->expects($this->never())->method('installFromZip');
-
-		$response = $this->controller()->install();
-
-		$this->assertSame(403, $response->getStatus());
-	}
-
-	public function testGroupManagerCannotInstallAppApprovedForAllUsers(): void {
-		$this->appConfigValues = array_replace($this->appConfigValues, [
-			'austit_store:group_managers' => '{"alice":["class-a"]}',
-			'austit_store:approved_repos' => '["Austitdev/Approved"]',
-			'austit_store:user_apps' => '{"esign":[]}',
-		]);
-		$this->groupManager->method('get')->with('class-a')->willReturn($this->createMock(IGroup::class));
-		$this->request->method('getParam')->willReturnCallback(static fn (string $key): mixed => match ($key) {
-			'repo' => 'Austitdev/Approved',
-			'groups' => ['class-a'],
-			default => null,
-		});
-		$this->github->method('listRepos')->willReturn([[
-			'name' => 'Approved',
-			'full_name' => 'Austitdev/Approved',
-			'description' => '',
-			'updated_at' => '',
-			'private' => false,
-			'default_branch' => 'main',
-		]]);
-		$this->github->method('downloadZipball')->with('Austitdev', 'Approved', 'main')->willReturn('zip-bytes');
-		$this->installer->method('inspectZip')->with('zip-bytes')->willReturn(['appId' => 'esign', 'version' => '1.0']);
-		$this->installer->expects($this->never())->method('installFromZip');
-
-		$response = $this->controller()->install();
-
-		$this->assertSame(403, $response->getStatus());
-	}
-
-	private function controller(): StoreController {
-		return new StoreController(
-			$this->request,
-			$this->userSession,
-			$this->groupManager,
-			$this->github,
-			$this->installer,
-			$this->config,
-		);
-	}
-
-	private function user(string $uid): IUser&MockObject {
-		$user = $this->createMock(IUser::class);
-		$user->method('getUID')->willReturn($uid);
-		return $user;
 	}
 }

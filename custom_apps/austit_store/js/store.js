@@ -1,474 +1,375 @@
 /**
- * austit_store – Admin-UI (mit Tags & Skript-Generator).
+ * austit_store – Oberflaeche ohne Textfelder: alles laeuft ueber Kacheln,
+ * Chips und Schalter. Nutzer ohne technische Erfahrung brauchen nichts
+ * weiter als Klicks.
+ *
+ * SPDX-FileCopyrightText: 2026 austit.de
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
+
 (function () {
 	'use strict';
 
 	var base = OC.generateUrl('/apps/austit_store');
-	var allRepos = [];
-	var isAdmin = false;
-	var canInstall = false;
+	var state = { apps: [], groups: [], isAdmin: false };
 
 	function $(id) { return document.getElementById(id); }
 
-	function fetchJson(url, options) {
-		options = options || {};
-		options.headers = Object.assign({}, options.headers || {}, {
-			requesttoken: OC.requestToken
-		});
-		return fetch(url, options).then(function (res) {
-			return res.json().then(function (data) { return { ok: res.ok, data: data }; });
-		});
+	function token() {
+		return (typeof oc_requesttoken !== 'undefined') ? oc_requesttoken : '';
 	}
 
-	function post(url, body) {
-		return fetchJson(url, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(body)
-		});
-	}
-
-	function loadConfig() {
-		fetchJson(base + '/api/config').then(function (r) {
-			if (!r.ok) { return; }
-			$('store-owner').value = r.data.owner || 'Austitdev';
-			$('store-tags-map').value = JSON.stringify(r.data.tagsMap || {}, null, 1);
-			$('store-user-apps').value = JSON.stringify(r.data.userApps || {}, null, 1);
-			$('store-system-apps').value = JSON.stringify(r.data.systemApps || [], null, 1);
-			$('store-approved-repos').value = JSON.stringify(r.data.approvedRepos || [], null, 1);
-			$('store-group-managers').value = JSON.stringify(r.data.groupManagers || {}, null, 1);
-			if (r.data.tokenSet) {
-				$('store-token').placeholder = 'bereits gesetzt (leer lassen zum Behalten)';
-			}
-		});
-	}
-
-	function saveConfig() {
-		var tagsMap = {};
-		try {
-			tagsMap = JSON.parse($('store-tags-map').value || '{}');
-		} catch (e) {
-			$('store-config-msg').textContent = 'Tags-JSON ist ungültig.';
-			return;
-		}
-		var userApps = {};
-		try {
-			userApps = JSON.parse($('store-user-apps').value || '{}');
-		} catch (e) {
-			$('store-config-msg').textContent = 'Freigabe-JSON ist ungültig.';
-			return;
-		}
-		var systemApps = [];
-		try {
-			systemApps = JSON.parse($('store-system-apps').value || '[]');
-			if (!Array.isArray(systemApps)) {
-				throw new Error('Expected a JSON array.');
-			}
-		} catch (e) {
-			$('store-config-msg').textContent = 'Standard-Apps müssen als JSON-Liste angegeben werden.';
-			return;
-		}
-		var approvedRepos = [];
-		try {
-			approvedRepos = JSON.parse($('store-approved-repos').value || '[]');
-			if (!Array.isArray(approvedRepos)) { throw new Error('Expected a JSON array.'); }
-		} catch (e) {
-			$('store-config-msg').textContent = 'Freigegebene Repositories müssen als JSON-Liste angegeben werden.';
-			return;
-		}
-		var groupManagers = {};
-		try {
-			groupManagers = JSON.parse($('store-group-managers').value || '{}');
-			if (!groupManagers || Array.isArray(groupManagers) || typeof groupManagers !== 'object') { throw new Error('Expected a JSON object.'); }
-		} catch (e) {
-			$('store-config-msg').textContent = 'Gruppenleitungen müssen als JSON-Objekt angegeben werden.';
-			return;
-		}
-		var body = {
-			owner: $('store-owner').value.trim(),
-			tagsMap: tagsMap,
-			userApps: userApps,
-			systemApps: systemApps,
-			approvedRepos: approvedRepos,
-			groupManagers: groupManagers
+	function api(method, path, body) {
+		var options = {
+			method: method,
+			headers: { 'requesttoken': token() }
 		};
-		if ($('store-token').value.trim() !== '') { body.token = $('store-token').value.trim(); }
-		fetchJson(base + '/api/config', {
-			method: 'PUT',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(body)
-		}).then(function (r) {
-			$('store-config-msg').textContent = r.ok ? 'Gespeichert.' : (r.data.error || 'Fehler');
-			if (r.ok) { loadRepos(); }
-		});
-	}
-
-	function activeTagFilter() {
-		return $('store-tag-filter').value || '';
-	}
-
-	function renderTagFilter(tags) {
-		var sel = $('store-tag-filter');
-		var current = sel.value;
-		sel.innerHTML = '';
-		var allOpt = document.createElement('option');
-		allOpt.value = '';
-		allOpt.textContent = 'Alle Tags';
-		sel.appendChild(allOpt);
-		tags.forEach(function (tag) {
-			var opt = document.createElement('option');
-			opt.value = tag;
-			opt.textContent = tag;
-			sel.appendChild(opt);
-		});
-		sel.value = current;
-	}
-
-	function loadRepos() {
-		$('store-repos-msg').textContent = 'Lade Apps …';
-		fetchJson(base + '/api/repos').then(function (r) {
-			var tbody = $('store-repos-rows');
-			tbody.innerHTML = '';
-			if (!r.ok) {
-				$('store-repos-msg').textContent = r.data.error || 'Fehler beim Laden.';
-				return;
-			}
-			isAdmin = !!r.data.isAdmin;
-			canInstall = !!r.data.canInstall;
-			allRepos = r.data.repos || [];
-			var groupSelect = $('store-managed-groups');
-			if (groupSelect && Array.isArray(r.data.managedGroups)) {
-				groupSelect.innerHTML = '';
-				r.data.managedGroups.forEach(function (group) {
-					var option = document.createElement('option');
-					option.value = group.id;
-					option.textContent = group.name;
-					groupSelect.appendChild(option);
-				});
-			}
-			renderTagFilter(r.data.tags || []);
-			renderRepos();
-			$('store-repos-msg').textContent = allRepos.length === 0
-				? 'Aktuell sind keine Apps für dich freigegeben.'
-				: 'Konto: ' + r.data.owner;
-		});
-	}
-
-	function loadAvailableApps() {
-		var message = $('store-available-msg');
-		fetchJson(base + '/api/available').then(function (r) {
-			var tbody = $('store-available-rows');
-			tbody.innerHTML = '';
-			if (!r.ok) {
-				message.textContent = r.data.error || 'Apps konnten nicht geladen werden.';
-				return;
-			}
-			var apps = r.data.apps || [];
-			message.textContent = apps.length === 0
-				? 'Es sind aktuell keine Apps für dich freigegeben.'
-				: 'Die Auswahl steuert nur deine Store-Ansicht. Die technische Aktivierung bleibt Sache der Administration.';
-			apps.forEach(function (app) {
-				var tr = document.createElement('tr');
-				[app.name, app.version || '–'].forEach(function (text) {
-					var td = document.createElement('td');
-					td.textContent = text;
-					tr.appendChild(td);
-				});
-				var actionTd = document.createElement('td');
-				var button = document.createElement('button');
-				button.className = app.selected ? 'store-btn-secondary' : 'store-install-btn';
-				button.textContent = app.required
-					? 'Standard-App'
-					: (app.selected ? 'Aus meiner Auswahl entfernen' : 'In meine Auswahl aufnehmen');
-				button.disabled = app.required;
-				if (!app.required) {
-					button.addEventListener('click', function () {
-						button.disabled = true;
-						fetchJson(base + '/api/selection', {
-							method: 'PUT',
-							headers: { 'Content-Type': 'application/json' },
-							body: JSON.stringify({ appId: app.id, selected: !app.selected })
-						}).then(function (result) {
-							if (!result.ok) {
-								$('store-result').textContent = result.data.error || 'Auswahl konnte nicht gespeichert werden.';
-								button.disabled = false;
-								return;
-							}
-							$('store-result').textContent = '';
-							loadAvailableApps();
-						});
-					});
-				}
-				actionTd.appendChild(button);
-				tr.appendChild(actionTd);
-				tbody.appendChild(tr);
-			});
-		});
-	}
-
-	function renderRepos() {
-		var tbody = $('store-repos-rows');
-		tbody.innerHTML = '';
-		var filter = activeTagFilter();
-		allRepos.forEach(function (repo) {
-			if (filter && (repo.tags || []).indexOf(filter) === -1) {
-				return;
-			}
-			var tr = document.createElement('tr');
-
-			var checkTd = document.createElement('td');
-			if (isAdmin) {
-				var cb = document.createElement('input');
-				cb.type = 'checkbox';
-				cb.className = 'store-select-repo';
-				cb.setAttribute('data-full-name', repo.full_name);
-				cb.setAttribute('data-branch', repo.default_branch || 'main');
-				checkTd.appendChild(cb);
-			}
-			tr.appendChild(checkTd);
-
-			var nameTd = document.createElement('td');
-			var badge = document.createElement('span');
-			badge.className = repo.private ? 'store-badge store-badge-private' : 'store-badge';
-			badge.textContent = repo.private ? 'privat' : 'öffentlich';
-			nameTd.appendChild(document.createTextNode(repo.name + ' '));
-			nameTd.appendChild(badge);
-			tr.appendChild(nameTd);
-
-			var tagsTd = document.createElement('td');
-			(repo.tags || []).forEach(function (tag) {
-				var t = document.createElement('span');
-				t.className = 'store-badge store-tag-badge';
-				t.textContent = tag;
-				t.style.marginRight = '4px';
-				tagsTd.appendChild(t);
-			});
-			if ((repo.tags || []).length === 0) {
-				tagsTd.textContent = '–';
-			}
-			tr.appendChild(tagsTd);
-
-			var descTd = document.createElement('td');
-			descTd.textContent = repo.description || '–';
-			tr.appendChild(descTd);
-
-			var updTd = document.createElement('td');
-			updTd.textContent = repo.updated_at ? new Date(repo.updated_at).toLocaleDateString('de-DE') : '–';
-			tr.appendChild(updTd);
-
-			var actionTd = document.createElement('td');
-			var btn = document.createElement('button');
-			btn.className = 'store-install-btn';
-			btn.textContent = 'Installieren / Aktualisieren';
-			btn.disabled = !canInstall;
-			btn.addEventListener('click', function () { installRepo(repo, btn); });
-			actionTd.appendChild(btn);
-
-			var verBtn = document.createElement('button');
-			verBtn.className = 'store-btn-secondary';
-			verBtn.style.marginLeft = '8px';
-			verBtn.textContent = 'Version prüfen';
-			verBtn.addEventListener('click', function () { checkVersion(repo, verBtn); });
-			actionTd.appendChild(verBtn);
-
-			tr.appendChild(actionTd);
-
-			tbody.appendChild(tr);
-		});
-	}
-
-	function installRepo(repo, btn) {
-		var branch = repo.default_branch || 'main';
-		var groups = [];
-		var groupSelect = $('store-managed-groups');
-		if (groupSelect) {
-			groups = Array.from(groupSelect.selectedOptions).map(function (option) { return option.value; });
-			if (groups.length === 0) {
-				$('store-result').textContent = 'Bitte mindestens eine verwaltete Gruppe auswählen.';
-				return;
-			}
+		if (body !== undefined) {
+			options.headers['Content-Type'] = 'application/json';
+			options.body = JSON.stringify(body);
 		}
-		if (!window.confirm('App ' + repo.name + ' (Branch ' + branch + ') herunterladen und installieren?')) {
-			return;
-		}
-		btn.disabled = true;
-		btn.textContent = 'Lädt …';
-		$('store-result').textContent = '';
-		post(base + '/api/install', { repo: repo.full_name, branch: branch, enable: isAdmin, groups: groups }).then(function (r) {
-			btn.disabled = false;
-			btn.textContent = 'Installieren / Aktualisieren';
-			if (!r.ok) {
-				$('store-result').textContent = 'Fehler: ' + (r.data.error || 'unbekannt');
-				return;
-			}
-			var msg = 'App „' + r.data.appId + '“ installiert (Version ' + (r.data.version || '?') + ').';
-			if (!isAdmin && r.data.groups && r.data.groups.length) {
-				msg += ' Freigegeben für: ' + r.data.groups.join(', ') + '.';
-			}
-			if (r.data.previousVersion) {
-				msg += ' Update von Version ' + r.data.previousVersion + '.';
-			}
-			if (r.data.backedUp) {
-				msg += ' Vorherige Version wurde gesichert.';
-			}
-			if (r.data.occ) {
-				msg += '\nocc: ' + (r.data.occ.ok ? 'OK' : 'FEHLER') + '\n' + r.data.occ.output;
-			}
-			$('store-result').textContent = msg;
-			if (isAdmin) { loadInstalled(); }
-		});
-	}
-
-	function checkVersion(repo, btn) {
-		var branch = repo.default_branch || 'main';
-		btn.disabled = true;
-		btn.textContent = 'Prüft …';
-		fetchJson(base + '/api/version?repo=' + encodeURIComponent(repo.full_name) + '&branch=' + encodeURIComponent(branch)).then(function (r) {
-			btn.disabled = false;
-			btn.textContent = 'Version prüfen';
-			if (!r.ok) {
-				$('store-result').textContent = 'Fehler: ' + (r.data.error || 'unbekannt');
-				return;
-			}
-			var msg;
-			if (!r.data.installed) {
-				msg = 'App „' + r.data.appId + '“ ist noch nicht installiert. Verfügbare Version: ' + (r.data.remoteVersion || '?') + '.';
-			} else if (r.data.upToDate) {
-				msg = 'App „' + r.data.appId + '“ ist aktuell (Version ' + r.data.installedVersion + ').';
-			} else {
-				msg = 'Update verfügbar für „' + r.data.appId + '“: ' + r.data.installedVersion + ' → ' + r.data.remoteVersion + '.';
-			}
-			$('store-result').textContent = msg;
-		});
-	}
-
-	function removeToken() {
-		if (!window.confirm('Gespeicherten GitHub-Token wirklich entfernen? Private Repos sind danach nicht mehr sichtbar.')) {
-			return;
-		}
-		fetchJson(base + '/api/token', { method: 'DELETE' }).then(function (r) {
-			$('store-config-msg').textContent = r.ok ? 'Token entfernt.' : (r.data.error || 'Fehler');
-			loadConfig();
-		});
-	}
-
-	function selectedRepos() {
-		var repos = [];
-		document.querySelectorAll('.store-select-repo:checked').forEach(function (cb) {
-			repos.push({
-				full_name: cb.getAttribute('data-full-name'),
-				branch: cb.getAttribute('data-branch') || 'main'
-			});
-		});
-		return repos;
-	}
-
-	function generateScript() {
-		var repos = selectedRepos();
-		if (repos.length === 0) {
-			$('store-result').textContent = 'Bitte zuerst Repos per Häkchen auswählen.';
-			return;
-		}
-		post(base + '/api/script', { repos: repos }).then(function (r) {
-			if (!r.ok) {
-				$('store-result').textContent = 'Fehler: ' + (r.data.error || 'unbekannt');
-				return;
-			}
-			$('store-script').value = r.data.script;
-			$('store-script-block').hidden = false;
-			$('store-result').textContent = '';
-		});
-	}
-
-	function copyScript() {
-		$('store-script').select();
-		document.execCommand('copy');
-		$('store-result').textContent = 'Skript in Zwischenablage kopiert.';
-	}
-
-	function downloadScript() {
-		var blob = new Blob([$('store-script').value], { type: 'text/x-shellscript' });
-		var a = document.createElement('a');
-		a.href = URL.createObjectURL(blob);
-		a.download = 'austit-install.sh';
-		document.body.appendChild(a);
-		a.click();
-		document.body.removeChild(a);
-		URL.revokeObjectURL(a.href);
-	}
-
-	function loadInstalled() {
-		fetchJson(base + '/api/installed').then(function (r) {
-			var tbody = $('store-installed-rows');
-			tbody.innerHTML = '';
-			if (!r.ok) { return; }
-			r.data.apps.forEach(function (app) {
-				var tr = document.createElement('tr');
-
-				function td(text) {
-					var el = document.createElement('td');
-					el.textContent = text;
-					tr.appendChild(el);
-				}
-
-				td(app.id);
-				td(app.name);
-				td(app.version || '–');
-
-				var actionTd = document.createElement('td');
-				var enableBtn = document.createElement('button');
-				enableBtn.className = 'store-btn-secondary';
-				enableBtn.style.marginRight = '8px';
-				enableBtn.textContent = 'Aktivieren';
-				enableBtn.addEventListener('click', function () {
-					post(base + '/api/enable', { appId: app.id }).then(function (res) {
-						$('store-result').textContent = 'occ: ' + (res.data.occ && res.data.occ.ok ? 'OK' : 'FEHLER')
-							+ '\n' + (res.data.occ ? res.data.occ.output : '');
-					});
-				});
-				actionTd.appendChild(enableBtn);
-
-				var rmBtn = document.createElement('button');
-				rmBtn.className = 'store-btn-secondary';
-				rmBtn.textContent = 'Entfernen';
-				rmBtn.addEventListener('click', function () {
-				if (!window.confirm('App ' + app.id + ' deaktivieren und aus custom_apps entfernen? (Backup wird angelegt)')) {
-						return;
+		return fetch(base + path, options).then(function (res) {
+			return res.json().then(
+				function (data) {
+					if (!res.ok) {
+						throw new Error(data.error || ('HTTP ' + res.status));
 					}
-					post(base + '/api/remove', { appId: app.id }).then(function (res) {
-						$('store-result').textContent = res.ok ? 'Entfernt (Backup im App-Data-Ordner).' : (res.data.error || 'Fehler');
-					if (isAdmin) { loadInstalled(); }
-				});
-				});
-				actionTd.appendChild(rmBtn);
-
-				tr.appendChild(actionTd);
-				tbody.appendChild(tr);
-			});
+					return data;
+				},
+				function () { throw new Error('HTTP ' + res.status); }
+			);
 		});
 	}
+
+	function text(value) {
+		var span = document.createElement('span');
+		span.textContent = value || '';
+		return span;
+	}
+
+	function el(tag, className, child) {
+		var node = document.createElement(tag);
+		if (className) {
+			node.className = className;
+		}
+		if (child) {
+			node.appendChild(child);
+		}
+		return node;
+	}
+
+	var resultTimer = null;
+	function message(textValue, ok) {
+		var box = $('store-result');
+		box.textContent = textValue;
+		box.classList.toggle('store-msg-error', ok === false);
+		box.hidden = false;
+		if (resultTimer !== null) {
+			clearTimeout(resultTimer);
+		}
+		resultTimer = setTimeout(function () { box.hidden = true; }, 6000);
+	}
+
+	function busy(node, label) {
+		node.disabled = true;
+		node.dataset.oldLabel = node.textContent;
+		node.textContent = label;
+	}
+
+	function unbusy(node) {
+		node.disabled = false;
+		if (node.dataset.oldLabel) {
+			node.textContent = node.dataset.oldLabel;
+		}
+	}
+
+	// ------------------------------------------------------------ App-Kachel
+
+	function iconNode(app) {
+		if (app.icon) {
+			var img = el('img', 'store-app-icon');
+			img.src = app.icon;
+			img.alt = '';
+			img.loading = 'lazy';
+			img.addEventListener('error', function () {
+				img.replaceWith(letterIcon(app.name));
+			});
+			return img;
+		}
+		return letterIcon(app.name);
+	}
+
+	function letterIcon(name) {
+		var wrap = el('span', 'store-app-icon store-app-icon-buchstabe');
+		wrap.appendChild(text((name || '?').charAt(0).toUpperCase()));
+		return wrap;
+	}
+
+	function statusBadge(app) {
+		if (app.isSystem) {
+			return el('span', 'store-badge store-badge-system', text('Standard-App'));
+		}
+		if (!app.enabled) {
+			return el('span', 'store-badge store-badge-aus', text('deaktiviert'));
+		}
+		if (app.enabledGroups && app.enabledGroups.length > 0) {
+			return el('span', 'store-badge store-badge-gruppen', text('nur Gruppen'));
+		}
+		return el('span', 'store-badge store-badge-an', text('aktiv'));
+	}
+
+	// ---------------------------------------------- Freigabe-Chips (Admin)
+
+	function freigabeRow(app) {
+		var row = el('div', 'store-freigabe');
+		row.appendChild(el('span', 'store-freigabe-titel', text('Freigabe für Nutzer')));
+
+		var alleChip = el('button', 'store-chip', text('Alle Nutzer'));
+		alleChip.type = 'button';
+		var freigabe = app.freigabe;
+		var alle = Array.isArray(freigabe) && freigabe.length === 0;
+		alleChip.classList.toggle('store-chip-an', alle);
+		alleChip.addEventListener('click', function () {
+			app.freigabe = alle ? null : [];
+			persistFreigabe(app);
+			renderApps();
+		});
+		row.appendChild(alleChip);
+
+		state.groups.forEach(function (group) {
+			var chip = el('button', 'store-chip', text(group.name));
+			chip.type = 'button';
+			var aktiv = Array.isArray(app.freigabe) && app.freigabe.indexOf(group.id) !== -1;
+			chip.classList.toggle('store-chip-an', aktiv);
+			chip.addEventListener('click', function () {
+				if (!Array.isArray(app.freigabe)) {
+					app.freigabe = [];
+				}
+				var index = app.freigabe.indexOf(group.id);
+				if (index === -1) {
+					app.freigabe.push(group.id);
+				} else {
+					app.freigabe.splice(index, 1);
+				}
+				persistFreigabe(app);
+				renderApps();
+			});
+			row.appendChild(chip);
+		});
+
+		if (!Array.isArray(app.freigabe)) {
+			row.appendChild(el('span', 'store-freigabe-keine', text('nicht freigegeben')));
+		}
+		return row;
+	}
+
+	function persistFreigabe() {
+		var userApps = {};
+		state.apps.forEach(function (app) {
+			if (Array.isArray(app.freigabe)) {
+				userApps[app.id] = app.freigabe;
+			}
+		});
+		return api('PUT', '/api/config', { userApps: userApps }).catch(function (e) {
+			message('Freigabe konnte nicht gespeichert werden: ' + e.message, false);
+		});
+	}
+
+	// --------------------------------------------------------------- Render
+
+	function appCard(app) {
+		var card = el('article', 'store-app-kachel');
+
+		var kopf = el('div', 'store-app-kopf');
+		kopf.appendChild(iconNode(app));
+		var titelWrap = el('div', 'store-app-titelwrap');
+		titelWrap.appendChild(el('span', 'store-app-name', text(app.name)));
+		titelWrap.appendChild(el('span', 'store-app-version', text('Version ' + (app.version || '?'))));
+		kopf.appendChild(titelWrap);
+		kopf.appendChild(statusBadge(app));
+		card.appendChild(kopf);
+
+		if (state.isAdmin) {
+			card.appendChild(freigabeRow(app));
+			card.appendChild(adminActions(app));
+		} else {
+			card.appendChild(userActions(app));
+		}
+		return card;
+	}
+
+	function adminActions(app) {
+		var actions = el('div', 'store-app-aktionen');
+
+		if (app.enabled) {
+			var ausBtn = el('button', 'store-btn-secondary', text('Deaktivieren'));
+			ausBtn.type = 'button';
+			ausBtn.disabled = app.isSystem;
+			ausBtn.title = app.isSystem ? 'Standard-Apps bleiben immer aktiv.' : '';
+			ausBtn.addEventListener('click', function () {
+				busy(ausBtn, '…');
+				api('POST', '/api/disable', { appId: app.id }).then(loadApps).catch(function (e) {
+					unbusy(ausBtn);
+					message(e.message, false);
+				});
+			});
+			actions.appendChild(ausBtn);
+		} else {
+			var anBtn = el('button', 'store-btn-primary', text('Aktivieren'));
+			anBtn.type = 'button';
+			anBtn.addEventListener('click', function () {
+				busy(anBtn, '…');
+				api('POST', '/api/enable', { appId: app.id }).then(function () {
+					message('„' + app.name + '“ ist jetzt aktiviert.', true);
+					loadApps();
+				}).catch(function (e) {
+					unbusy(anBtn);
+					message(e.message, false);
+				});
+			});
+			actions.appendChild(anBtn);
+		}
+
+		var removeBtn = el('button', 'store-btn-gefahr', text('Entfernen'));
+		removeBtn.type = 'button';
+		removeBtn.disabled = app.isSystem;
+		removeBtn.title = app.isSystem ? 'Standard-Apps können nicht entfernt werden.' : '';
+		removeBtn.addEventListener('click', function () {
+			if (!window.confirm('App „' + app.name + '“ wirklich entfernen?')) {
+				return;
+			}
+			busy(removeBtn, '…');
+			api('POST', '/api/remove', { appId: app.id }).then(function () {
+				message('„' + app.name + '“ wurde entfernt.', true);
+				loadApps();
+			}).catch(function (e) {
+				unbusy(removeBtn);
+				message(e.message, false);
+			});
+		});
+		actions.appendChild(removeBtn);
+		return actions;
+	}
+
+	function userActions(app) {
+		var row = el('div', 'store-app-aktionen');
+
+		var toggleWrap = el('label', 'store-schalter-wrap');
+		var toggle = el('input', 'store-schalter');
+		toggle.type = 'checkbox';
+		toggle.checked = !!app.selected;
+		toggle.disabled = !!app.required;
+		toggle.addEventListener('change', function () {
+			var selected = toggle.checked;
+			api('PUT', '/api/selection', { appId: app.id, selected: selected }).then(function () {
+				message(selected
+					? '„' + app.name + '“ ist in deinem Store aktiviert.'
+					: '„' + app.name + '“ wurde in deinem Store abgewählt.', true);
+			}).catch(function (e) {
+				toggle.checked = !selected;
+				message(e.message, false);
+			});
+		});
+		toggleWrap.appendChild(toggle);
+		toggleWrap.appendChild(el('span', 'store-schalter-bahn'));
+		toggleWrap.appendChild(el('span', 'store-schalter-text',
+			text(app.required ? 'immer aktiv (Standard-App)' : 'im Store aktivieren')));
+		row.appendChild(toggleWrap);
+		return row;
+	}
+
+	function renderApps() {
+		var grid = $('store-app-grid');
+		grid.textContent = '';
+		$('store-apps-msg').hidden = state.apps.length > 0;
+		if (state.apps.length === 0) {
+			$('store-apps-msg').textContent = 'Keine Apps vorhanden.';
+		}
+		state.apps.forEach(function (app) {
+			grid.appendChild(appCard(app));
+		});
+	}
+
+	function loadApps() {
+		return api('GET', '/api/apps').then(function (data) {
+			state.apps = data.apps || [];
+			state.groups = data.groups || [];
+			state.isAdmin = !!data.isAdmin;
+			renderApps();
+		}).catch(function (e) {
+			$('store-apps-msg').hidden = false;
+			$('store-apps-msg').textContent = e.message;
+		});
+	}
+
+	// -------------------------------------------------- Nextcloud App Store
+
+	function ncCard(ncApp) {
+		var card = el('article', 'store-app-kachel store-nc-kachel');
+		var kopf = el('div', 'store-app-kopf');
+		kopf.appendChild(letterIcon(ncApp.name));
+		var titelWrap = el('div', 'store-app-titelwrap');
+		titelWrap.appendChild(el('span', 'store-app-name', text(ncApp.name)));
+		titelWrap.appendChild(el('span', 'store-app-version', text(ncApp.version ? 'Version ' + ncApp.version : '')));
+		kopf.appendChild(titelWrap);
+		if (ncApp.certified) {
+			kopf.appendChild(el('span', 'store-badge store-badge-system', text('geprüft')));
+		}
+		card.appendChild(kopf);
+
+		card.appendChild(el('p', 'store-app-beschreibung', text(ncApp.summary || '')));
+
+		var actions = el('div', 'store-app-aktionen');
+		var installBtn = el('button', 'store-btn-primary', text('Hinzufügen'));
+		installBtn.type = 'button';
+		installBtn.addEventListener('click', function () {
+			busy(installBtn, 'Installiere …');
+			api('POST', '/api/appstore', { appId: ncApp.id }).then(function () {
+				message('„' + ncApp.name + '“ wurde installiert und aktiviert.', true);
+				sucheNcApps();
+				loadApps();
+			}).catch(function (e) {
+				unbusy(installBtn);
+				message(e.message, false);
+			});
+		});
+		actions.appendChild(installBtn);
+		card.appendChild(actions);
+		return card;
+	}
+
+	function sucheNcApps() {
+		var query = $('store-nc-suche').value.trim();
+		var msg = $('store-nc-msg');
+		var grid = $('store-nc-grid');
+		msg.textContent = 'Suche im Nextcloud App Store …';
+		grid.textContent = '';
+		api('GET', '/api/appstore?q=' + encodeURIComponent(query)).then(function (data) {
+			grid.textContent = '';
+			var apps = data.apps || [];
+			msg.textContent = apps.length === 0
+				? 'Keine weiteren Apps gefunden.'
+				: apps.length + ' App(s) verfügbar – bereits installierte sind ausgeblendet.';
+			apps.forEach(function (ncApp) {
+				grid.appendChild(ncCard(ncApp));
+			});
+		}).catch(function (e) {
+			msg.textContent = e.message;
+		});
+	}
+
+	// ---------------------------------------------------------------- Start
 
 	document.addEventListener('DOMContentLoaded', function () {
-		// Admin-Bereiche existieren nur in der Admin-Ansicht im Markup.
-		isAdmin = !!document.getElementById('store-config');
-		var hasCatalog = !!document.getElementById('store-repos-card');
-		if (isAdmin) {
-			$('store-save-config').addEventListener('click', saveConfig);
-			var rmTok = $('store-remove-token');
-			if (rmTok) { rmTok.addEventListener('click', removeToken); }
-			$('store-generate-script').addEventListener('click', generateScript);
-			$('store-copy-script').addEventListener('click', copyScript);
-			$('store-download-script').addEventListener('click', downloadScript);
-			loadConfig();
-			loadInstalled();
+		var searchBtn = $('store-nc-search-btn');
+		if (searchBtn) {
+			searchBtn.addEventListener('click', sucheNcApps);
+			$('store-nc-suche').addEventListener('keydown', function (event) {
+				if (event.key === 'Enter') {
+					sucheNcApps();
+				}
+			});
 		}
-		if (hasCatalog) {
-			$('store-refresh').addEventListener('click', loadRepos);
-			$('store-tag-filter').addEventListener('change', renderRepos);
-			loadRepos();
-		} else if (!isAdmin) {
-			loadAvailableApps();
-		}
+		loadApps();
 	});
 })();
