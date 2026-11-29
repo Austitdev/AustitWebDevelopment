@@ -1,7 +1,5 @@
 <?php
 /** @var array $_ */ ?>
-<link rel="stylesheet" href="<?php p($_['cssUrl']); ?>" />
-<script src="<?php p($_['jsUrl']); ?>" defer></script>
 <div id="austit-store" class="section">
 	<header class="store-kopf">
 		<img class="store-logo" src="<?php p($_['storeIcon']); ?>" alt="" />
