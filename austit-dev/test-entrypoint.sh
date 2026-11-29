@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Startskript der Test-Instanz: installiert die austit Cloud beim ersten Start
-# in die MariaDB-Datenbank des Compose-Netzwerks und startet danach Apache -
+# in die PostgreSQL-Datenbank des Compose-Netzwerks und startet danach Apache -
 # so wie im Produktivbetrieb. Admin-Zugang und vertraute Domain koennen ueber
 # Umgebungsvariablen gesetzt werden:
 #   AUSTIT_ADMIN_USER     (Standard: admin)
@@ -35,7 +35,7 @@ chmod a+rw config/config.php 2>/dev/null || true
 
 if ! grep -q "'installed' => true" config/config.php 2>/dev/null; then
 	occ maintenance:install \
-		--database mysql --database-host "$DB_HOST" \
+		--database pgsql --database-host "$DB_HOST" \
 		--database-name "$DB_NAME" --database-user "$DB_USER" \
 		--database-pass "$DB_PASS" \
 		--admin-user "$ADMIN_USER" --admin-pass "$ADMIN_PASS" \
@@ -94,7 +94,7 @@ occ app:enable austit_medien
 # custom_apps-Volume liegt (z. B. per Release-Tarball von GitHub oder
 # docker cp hineinkopiert), wird sie aktiviert und erscheint danach in der
 # Verwaltung als 'Austit Store'; der Apps-Kachel leitet darauf um.
-if [ -d custom_apps/austit_store ]; then
+if [ -f custom_apps/austit_store/appinfo/info.xml ]; then
 	occ app:enable austit_store
 fi
 

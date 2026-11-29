@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<info>
+	<id>austit_store</id>
+	<name>Austit App Store</name>
+	<summary>App-Verwaltung für Admins mit persönlicher App-Auswahl für Nutzer.</summary>
+	<description><![CDATA[Admins installieren Apps aus GitHub-Repositories und verwalten Gruppenfreigaben sowie systemweite Standard-Apps. Nutzer wählen freigegebene, installierte Apps persönlich im Store aus; die technische Aktivierung bleibt instanzweit und wird von Admins verwaltet.]]></description>
+	<version>1.1.0</version>
+	<licence>agpl</licence>
+	<author>austit</author>
+	<namespace>AustitStore</namespace>
+	<category>tools</category>
+	<bugs>https://cloud.austit.de</bugs>
+	<dependencies>
+		<nextcloud min-version="28" max-version="35"/>
+	</dependencies>
+	<navigations>
+		<navigation>
+			<name>Austit Store</name>
+			<route>austit_store.page.index</route>
+			<order>6</order>
+		</navigation>
+	</navigations>
+</info>

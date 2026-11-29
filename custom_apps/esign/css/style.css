@@ -1,0 +1,214 @@
+.esign-sign-page {
+	display: flex;
+	justify-content: center;
+	padding: 40px 16px;
+	background: #0f1724;
+	min-height: 100vh;
+	box-sizing: border-box;
+}
+
+.esign-sign-card {
+	background: #fff;
+	color: #222;
+	max-width: 640px;
+	width: 100%;
+	border-radius: 12px;
+	padding: 32px;
+	box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+	box-sizing: border-box;
+}
+
+.esign-sign-card h1 {
+	color: #2f8fd0;
+	margin-top: 0;
+	font-size: 1.5em;
+}
+
+.esign-sign-card h2 {
+	font-size: 1.1em;
+	margin: 1.2em 0 0.5em;
+	color: #2f8fd0;
+}
+
+.esign-review dl {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px 16px;
+	margin: 0 0 16px;
+}
+
+.esign-review dt {
+	font-weight: 600;
+	color: #555;
+	font-size: 0.85em;
+}
+
+.esign-review dd {
+	margin: 0;
+	word-break: break-word;
+}
+
+.esign-field {
+	display: block;
+	margin-top: 12px;
+	font-size: 0.9em;
+	color: #555;
+}
+
+.esign-field input {
+	display: block;
+	width: 100%;
+	margin-top: 4px;
+	padding: 10px;
+	border: 1px solid #bbb;
+	border-radius: 6px;
+	font-size: 1em;
+	box-sizing: border-box;
+}
+
+.esign-mandate-text {
+	background: #f2f6fa;
+	border-left: 4px solid #2f8fd0;
+	padding: 12px;
+	font-size: 0.9em;
+	color: #333;
+}
+
+.esign-consent {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+	margin-top: 14px;
+	font-size: 0.9em;
+}
+
+#esign-pad {
+	border: 2px dashed #2f8fd0;
+	border-radius: 8px;
+	width: 100%;
+	height: auto;
+	background: #fff;
+	touch-action: none;
+	cursor: crosshair;
+	display: block;
+}
+
+.esign-pad-actions {
+	margin-top: 8px;
+}
+
+.esign-btn-primary {
+	background: #2f8fd0;
+	color: #fff;
+	border: none;
+	border-radius: 6px;
+	padding: 12px 24px;
+	font-size: 1em;
+	cursor: pointer;
+}
+
+.esign-btn-primary:hover {
+	background: #2679b5;
+}
+
+.esign-btn-primary:disabled {
+	background: #9ab8cf;
+	cursor: not-allowed;
+}
+
+.esign-btn-secondary {
+	background: transparent;
+	color: #2f8fd0;
+	border: 1px solid #2f8fd0;
+	border-radius: 6px;
+	padding: 8px 16px;
+	cursor: pointer;
+}
+
+.esign-submit-row {
+	margin-top: 20px;
+	text-align: right;
+}
+
+.esign-error {
+	color: #b3261e;
+	font-weight: 600;
+}
+
+.esign-success {
+	color: #1e7d32;
+	font-weight: 600;
+}
+
+/* Admin */
+.esign-card {
+	border: 1px solid #ddd;
+	border-radius: 8px;
+	padding: 16px;
+	margin-bottom: 24px;
+	background: var(--color-main-background, #fff);
+}
+
+.esign-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 12px;
+}
+
+.esign-grid label {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: 0.85em;
+	color: var(--color-text-maxcontrast, #666);
+}
+
+.esign-grid input {
+	padding: 8px;
+	border: 1px solid var(--color-border, #ccc);
+	border-radius: 6px;
+	font-size: 1em;
+}
+
+.esign-wide {
+	grid-column: 1 / -1;
+}
+
+.esign-hint {
+	font-size: 0.85em;
+	color: var(--color-text-maxcontrast, #666);
+	word-break: break-all;
+}
+
+.esign-msg {
+	margin-left: 12px;
+	font-size: 0.9em;
+}
+
+.esign-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.esign-table th,
+.esign-table td {
+	text-align: left;
+	padding: 8px;
+	border-bottom: 1px solid var(--color-border, #eee);
+	font-size: 0.9em;
+}
+
+.esign-status {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 10px;
+	font-size: 0.8em;
+	font-weight: 600;
+}
+
+.esign-status-pending { background: #fff3cd; color: #7a5c00; }
+.esign-status-signed { background: #d7ecff; color: #00528c; }
+.esign-status-charged { background: #ddefdd; color: #1e5e20; }
+.esign-status-paid { background: #b9e4b9; color: #14420f; }
+.esign-status-failed { background: #ffdcd6; color: #8c1d18; }
+.esign-status-revoked { background: #e0e0e0; color: #444; }

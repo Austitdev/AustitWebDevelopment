@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<info>
+	<id>austit_tickets</id>
+	<name>Austit Tickets</name>
+	<summary>Einfaches Ticketsystem: Status, Prioritäten, Kommentare, Kunden-Zuordnung.</summary>
+	<description><![CDATA[Ticketsystem für den internen Gebrauch: Tickets mit Status (Neu, In Arbeit, Wartend, Erledigt, Geschlossen), Prioritäten, Kundenkontakt-Daten, Zuweisung an Nextcloud-Nutzer und Kommentaren. Basis für späteren E-Mail-Eingang.]]></description>
+	<version>1.0.0</version>
+	<licence>agpl</licence>
+	<author>austit</author>
+	<namespace>AustitTickets</namespace>
+	<category>tools</category>
+	<bugs>https://cloud.austit.de</bugs>
+	<dependencies>
+		<nextcloud min-version="28" max-version="31"/>
+	</dependencies>
+</info>

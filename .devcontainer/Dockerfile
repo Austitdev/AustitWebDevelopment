@@ -1,4 +1,4 @@
-FROM ubuntu:noble
+FROM ubuntu:jammy
 
 ARG DEBIAN_FRONTEND=noninteractive
 
@@ -32,7 +32,7 @@ RUN apt-get install --no-install-recommends -y \
     php8.4-opcache \
     php8.4-cli \
     php8.4-dev \
-    libmagickcore-6.q16-7-extra \
+    libmagickcore-6.q16-6-extra \
     lsof \
     make \
 	unzip

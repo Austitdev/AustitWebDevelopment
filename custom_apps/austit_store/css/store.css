@@ -1,0 +1,141 @@
+.store-card {
+	border: 1px solid var(--color-border, #ddd);
+	border-radius: 8px;
+	padding: 16px;
+	margin-bottom: 24px;
+	background: var(--color-main-background, #fff);
+}
+
+.store-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.store-grid label {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: 0.85em;
+	color: var(--color-text-maxcontrast, #666);
+}
+
+.store-grid input {
+	padding: 8px;
+	border: 1px solid var(--color-border, #ccc);
+	border-radius: 6px;
+	font-size: 1em;
+}
+
+.store-hint {
+	font-size: 0.85em;
+	color: var(--color-text-maxcontrast, #666);
+}
+
+.store-msg {
+	font-size: 0.9em;
+	white-space: pre-wrap;
+}
+
+.store-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.store-table th,
+.store-table td {
+	text-align: left;
+	padding: 8px;
+	border-bottom: 1px solid var(--color-border, #eee);
+	font-size: 0.9em;
+	vertical-align: top;
+}
+
+.store-btn-secondary {
+	background: transparent;
+	color: var(--color-primary, #2f8fd0);
+	border: 1px solid var(--color-primary, #2f8fd0);
+	border-radius: 6px;
+	padding: 6px 12px;
+	cursor: pointer;
+	font-size: 0.85em;
+}
+
+.store-btn-secondary:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.store-install-btn {
+	background: var(--color-primary, #2f8fd0);
+	color: #fff;
+	border: none;
+	border-radius: 6px;
+	padding: 6px 12px;
+	cursor: pointer;
+	font-size: 0.85em;
+}
+
+.store-badge {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 10px;
+	font-size: 0.8em;
+	font-weight: 600;
+	background: #d7ecff;
+	color: #00528c;
+}
+
+.store-badge-private {
+	background: #fff3cd;
+	color: #7a5c00;
+}
+
+.store-tag-badge {
+	background: #e2f4e2;
+	color: #1e5e20;
+}
+
+.store-filter {
+	margin: 0 12px;
+	padding: 4px;
+	border: 1px solid var(--color-border, #ccc);
+	border-radius: 6px;
+	font-size: 0.85em;
+}
+
+.store-script-row {
+	margin-top: 16px;
+}
+
+#store-script {
+	width: 100%;
+	font-family: monospace;
+	font-size: 0.8em;
+	padding: 12px;
+	border: 1px solid var(--color-border, #ccc);
+	border-radius: 6px;
+	box-sizing: border-box;
+	white-space: pre;
+	background: var(--color-background-dark, #f5f5f5);
+	color: var(--color-main-text, #222);
+}
+
+.store-script-actions {
+	margin: 8px 0;
+	display: flex;
+	gap: 8px;
+}
+
+.store-script-actions button {
+	cursor: pointer;
+}
+
+#store-tags-map {
+	font-family: monospace;
+	font-size: 0.85em;
+	padding: 8px;
+	border: 1px solid var(--color-border, #ccc);
+	border-radius: 6px;
+}

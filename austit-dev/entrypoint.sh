@@ -67,5 +67,8 @@ occ app:disable nextcloud_announcements firstrunwizard survey_client || true
 occ app:enable austit_updates
 occ app:enable austit_shell
 occ app:enable austit_notebook
+if [ -f custom_apps/austit_store/appinfo/info.xml ]; then
+	occ app:enable austit_store
+fi
 
 exec apache2-foreground

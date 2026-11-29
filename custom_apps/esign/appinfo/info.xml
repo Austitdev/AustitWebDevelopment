@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<info>
+	<id>esign</id>
+	<name>ESign – Unterschriften &amp; Lastschriften</name>
+	<summary>Elektronische Unterschriften für SEPA-Lastschriftmandate mit verschlüsselter Speicherung und Stripe-Anbindung.</summary>
+	<description><![CDATA[Kunden erhalten per E-Mail einen Link, prüfen ihre Daten, unterschreiben elektronisch und erteilen ein SEPA-Lastschriftmandat. Die Unterschrift wird verschlüsselt gespeichert, das Mandat wird bei Stripe angelegt und Lastschriften können ausgelöst werden.]]></description>
+	<version>1.0.0</version>
+	<licence>agpl</licence>
+	<author>austit</author>
+	<namespace>Esign</namespace>
+	<category>tools</category>
+	<bugs>https://cloud.austit.de</bugs>
+	<dependencies>
+		<nextcloud min-version="28" max-version="31"/>
+	</dependencies>
+</info>

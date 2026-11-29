@@ -1,0 +1,137 @@
+.tk-card {
+	border: 1px solid var(--color-border, #ddd);
+	border-radius: 8px;
+	padding: 16px;
+	margin-bottom: 24px;
+	background: var(--color-main-background, #fff);
+}
+
+.tk-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.tk-wide {
+	grid-column: 1 / -1;
+}
+
+.tk-grid label {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: 0.85em;
+	color: var(--color-text-maxcontrast, #666);
+}
+
+.tk-grid input,
+.tk-grid select,
+.tk-grid textarea,
+.tk-comment-form textarea {
+	padding: 8px;
+	border: 1px solid var(--color-border, #ccc);
+	border-radius: 6px;
+	font-size: 1em;
+	font-family: inherit;
+	box-sizing: border-box;
+}
+
+.tk-msg {
+	margin-left: 12px;
+	font-size: 0.9em;
+}
+
+.tk-filter {
+	margin: 0 12px;
+	padding: 4px;
+	border: 1px solid var(--color-border, #ccc);
+	border-radius: 6px;
+	font-size: 0.85em;
+}
+
+.tk-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.tk-table th,
+.tk-table td {
+	text-align: left;
+	padding: 8px;
+	border-bottom: 1px solid var(--color-border, #eee);
+	font-size: 0.9em;
+	vertical-align: top;
+}
+
+.tk-badge {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 10px;
+	font-size: 0.8em;
+	font-weight: 600;
+}
+
+.tk-status-new { background: #fff3cd; color: #7a5c00; }
+.tk-status-in_progress { background: #d7ecff; color: #00528c; }
+.tk-status-waiting { background: #ede7f6; color: #4527a0; }
+.tk-status-done { background: #ddefdd; color: #1e5e20; }
+.tk-status-closed { background: #e0e0e0; color: #444; }
+
+.tk-prio-low { background: #eceff1; color: #455a64; }
+.tk-prio-normal { background: #e3f2fd; color: #1565c0; }
+.tk-prio-high { background: #ffe0b2; color: #b26a00; }
+.tk-prio-urgent { background: #ffcdd2; color: #b3261e; }
+
+.tk-detail-controls {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	margin-bottom: 12px;
+}
+
+.tk-detail-controls label {
+	font-size: 0.85em;
+	color: var(--color-text-maxcontrast, #666);
+}
+
+.tk-detail-meta p {
+	font-size: 0.9em;
+	margin: 4px 0;
+}
+
+.tk-comments {
+	max-height: 300px;
+	overflow-y: auto;
+	margin: 12px 0;
+}
+
+.tk-comment {
+	border: 1px solid var(--color-border, #ddd);
+	border-radius: 6px;
+	padding: 8px 12px;
+	margin-bottom: 8px;
+	font-size: 0.9em;
+}
+
+.tk-comment-head {
+	font-size: 0.8em;
+	color: var(--color-text-maxcontrast, #666);
+	margin-bottom: 4px;
+}
+
+.tk-comment-form {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.tk-btn-secondary {
+	background: transparent;
+	color: var(--color-primary, #2f8fd0);
+	border: 1px solid var(--color-primary, #2f8fd0);
+	border-radius: 6px;
+	padding: 6px 12px;
+	cursor: pointer;
+	font-size: 0.85em;
+}
