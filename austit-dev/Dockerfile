@@ -35,8 +35,9 @@ COPY austit-dev/php-austit.ini /usr/local/etc/php/conf.d/zz-austit.ini
 COPY austit-dev/apache-austit.conf /etc/apache2/conf-enabled/zz-austit.conf
 
 # Installations-Start fuer das Testsystem (PostgreSQL, occ-Setup, Apps aktivieren).
-COPY austit-dev/test-entrypoint.sh /usr/local/bin/austit-test-entrypoint.sh
-RUN chmod +x /usr/local/bin/austit-test-entrypoint.sh \
-	&& chmod -R a+rX /var/www/html
+# Kein chmod -R ueber den Dokumentroot: Git-Checkouts bringen bereits
+# 644/755 mit, COPY uebernimmt die Rechte, und die beschreibbaren
+# Verzeichnisse (data, custom_apps) uebernimmt der Entrypoint per chown.
+COPY --chmod=755 austit-dev/test-entrypoint.sh /usr/local/bin/austit-test-entrypoint.sh
 
 ENTRYPOINT ["/bin/sh", "/usr/local/bin/austit-test-entrypoint.sh"]
