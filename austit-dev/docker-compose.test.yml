@@ -10,9 +10,13 @@ name: austit-cloud-test
 
 services:
   app:
+    # Variante A: lokal bauen (Standard).
     build:
       context: ..
       dockerfile: austit-dev/Dockerfile
+    # Variante B: fertiges Image aus GitHub Packages ziehen (dann die
+    # build-Zeilen auskommentieren):
+    #   image: ghcr.io/austitdev/austit-cloud:test
     image: austit-cloud:test
     depends_on:
       db:
