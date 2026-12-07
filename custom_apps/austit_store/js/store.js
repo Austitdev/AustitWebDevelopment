@@ -279,8 +279,8 @@
 			var selected = toggle.checked;
 			api('PUT', '/api/selection', { appId: app.id, selected: selected }).then(function () {
 				message(selected
-					? '„' + app.name + '“ ist in deinem Store aktiviert.'
-					: '„' + app.name + '“ wurde in deinem Store abgewählt.', true);
+					? '„' + app.name + '“ ist für dich aktiviert.'
+					: '„' + app.name + '“ ist für dich deaktiviert.', true);
 			}).catch(function (e) {
 				toggle.checked = !selected;
 				message(e.message, false);
@@ -289,7 +289,7 @@
 		toggleWrap.appendChild(toggle);
 		toggleWrap.appendChild(el('span', 'store-schalter-bahn'));
 		toggleWrap.appendChild(el('span', 'store-schalter-text',
-			text(app.required ? 'immer aktiv (Standard-App)' : 'im Store aktivieren')));
+			text(app.required ? 'immer aktiv (Standard-App)' : (app.selected ? 'aktiviert' : 'deaktiviert'))));
 		row.appendChild(toggleWrap);
 		return row;
 	}

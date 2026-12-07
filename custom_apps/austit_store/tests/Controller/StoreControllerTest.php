@@ -138,7 +138,7 @@ final class StoreControllerTest extends TestCase {
 		$this->installer->method('listAllApps')->willReturn([['id' => 'esign', 'name' => 'eSign', 'version' => '1.0', 'summary' => '', 'categories' => [], 'enabled' => true, 'core' => false]]);
 		$this->config->expects($this->once())
 			->method('setUserValue')
-			->with('alice', 'austit_store', 'selected_apps', '["esign"]');
+			->with('alice', 'austit_store', 'disabled_apps', '[]');
 
 		$response = $this->controller()->setSelection();
 

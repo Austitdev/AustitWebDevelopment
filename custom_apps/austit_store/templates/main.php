@@ -9,7 +9,7 @@
 				<?php if ($_['isAdmin']): ?>
 					Deine Apps verwalten, für Nutzer und Gruppen freigeben oder neue Apps aus dem Nextcloud App Store hinzufügen.
 				<?php else: ?>
-					Wähle hier die Apps aus, die du nutzen möchtest. Was nicht freigegeben ist, kannst du nicht auswählen.
+					Apps, die für dich oder deine Gruppe freigegeben sind, stehen automatisch aktiv bereit. Optionale Apps kannst du hier für dich abschalten oder wieder aktivieren.
 				<?php endif; ?>
 			</p>
 		</div>

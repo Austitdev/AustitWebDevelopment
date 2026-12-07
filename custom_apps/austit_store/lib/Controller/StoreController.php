@@ -96,13 +96,31 @@ class StoreController extends Controller {
 		return array_values(array_filter($apps, static fn ($app): bool => is_string($app) && preg_match('/^[a-z0-9_]+$/', $app)));
 	}
 
-	/** @return list<string> */
-	private function selectedApps(string $userId): array {
-		$apps = json_decode($this->config->getUserValue($userId, Application::APP_ID, 'selected_apps', '[]'), true);
+	/**
+	 * Persoenlich deaktivierte Apps (Opt-out): Freigegebene Apps sind
+	 * automatisch aktiv; hier steht nur, was der Nutzer selbst abgeschaltet
+	 * hat. @return list<string>
+	 */
+	private function disabledApps(string $userId): array {
+		$apps = json_decode($this->config->getUserValue($userId, Application::APP_ID, 'disabled_apps', '[]'), true);
 		if (!is_array($apps)) {
 			return [];
 		}
 		return array_values(array_filter($apps, static fn ($app): bool => is_string($app) && preg_match('/^[a-z0-9_]+$/', $app)));
+	}
+
+	/**
+	 * Ist die App fuer den Nutzer automatisch aktiv (Freigabe oder
+	 * Standard-App) und nicht persoenlich abgewaehlt?
+	 */
+	private function isAppActive(string $appId, ?array $freigabe, array $disabled): bool {
+		if (in_array($appId, $disabled, true)) {
+			return false;
+		}
+		if (in_array($appId, $this->systemApps(), true)) {
+			return true;
+		}
+		return $this->maySelectApp($appId) && $freigabe !== null && in_array($appId, array_keys($this->userAppsMap()), true);
 	}
 
 	private function maySelectApp(string $appId): bool {
@@ -177,7 +195,7 @@ class StoreController extends Controller {
 		if (!$admin) {
 			$apps = array_values(array_filter($apps, fn (array $app): bool => $this->maySelectApp($app['id'])));
 		}
-		$selected = $this->selectedApps($user->getUID());
+		$disabled = $this->disabledApps($user->getUID());
 		$result = [];
 		foreach ($apps as $app) {
 			$state = $this->enabledState($app['id']);
@@ -192,7 +210,7 @@ class StoreController extends Controller {
 				'enabledGroups' => $state['groups'],
 				'isSystem' => in_array($app['id'], $systemApps, true),
 				'freigabe' => array_key_exists($app['id'], $userAppsMap) ? $userAppsMap[$app['id']] : null,
-				'selected' => in_array($app['id'], $systemApps, true) || in_array($app['id'], $selected, true),
+				'selected' => $this->isAppActive($app['id'], array_key_exists($app['id'], $userAppsMap) ? $userAppsMap[$app['id']] : null, $disabled),
 			];
 		}
 		return new DataResponse([
@@ -235,11 +253,11 @@ class StoreController extends Controller {
 			return new DataResponse(['error' => 'Die App ist nicht installiert.'], 404);
 		}
 
-		$selectedApps = $this->selectedApps($user->getUID());
-		$selectedApps = $selected
-			? array_values(array_unique([...$selectedApps, $appId]))
-			: array_values(array_diff($selectedApps, [$appId]));
-		$this->config->setUserValue($user->getUID(), Application::APP_ID, 'selected_apps', json_encode($selectedApps));
+		$disabledApps = $this->disabledApps($user->getUID());
+		$disabledApps = $selected
+			? array_values(array_diff($disabledApps, [$appId]))
+			: array_values(array_unique([...$disabledApps, $appId]));
+		$this->config->setUserValue($user->getUID(), Application::APP_ID, 'disabled_apps', json_encode($disabledApps));
 		return new DataResponse(['appId' => $appId, 'selected' => $selected || in_array($appId, $this->systemApps(), true)]);
 	}
 
