@@ -153,10 +153,22 @@ class InstallerService {
 			if ($info === null || !isset($info->id)) {
 				continue;
 			}
+			$summary = trim((string)($info->summary ?? ''));
+			if ($summary === '') {
+				// Fallback: Anfang der Beschreibung
+				$desc = trim((string)($info->description ?? ''));
+				$summary = mb_substr($desc, 0, 160);
+			}
+			$categories = [];
+			foreach (($info->category ?? []) as $category) {
+				$categories[] = trim((string)$category);
+			}
 			$result[] = [
 					'id' => trim((string)$info->id),
 					'name' => trim((string)($info->name ?? $info->id)),
 					'version' => trim((string)($info->version ?? '')),
+					'summary' => $summary,
+					'categories' => array_values(array_unique(array_filter($categories))),
 					'enabled' => true,
 				];
 		}

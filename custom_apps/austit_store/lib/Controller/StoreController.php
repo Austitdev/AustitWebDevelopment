@@ -184,6 +184,8 @@ class StoreController extends Controller {
 				'id' => $app['id'],
 				'name' => $app['name'],
 				'version' => $app['version'],
+				'summary' => $app['summary'] ?? '',
+				'categories' => $app['categories'] ?? [],
 				'icon' => $this->appIcon($app['id']),
 				'enabled' => $state['enabled'],
 				'enabledGroups' => $state['groups'],

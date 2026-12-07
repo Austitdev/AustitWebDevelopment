@@ -18,9 +18,14 @@
 	<p id="store-result" class="store-msg" hidden></p>
 
 	<section class="store-card" id="store-apps-card">
-		<h3><?php if ($_['isAdmin']): ?>Deine Apps<?php else: ?>Deine Apps<?php endif; ?></h3>
+		<div class="store-apps-kopf">
+			<h3>Deine Apps</h3>
+			<input type="search" id="store-app-suche" placeholder="App suchen …" />
+		</div>
+		<div id="store-kategorien" class="store-kategorien"></div>
 		<p id="store-apps-msg" class="store-hint">Apps werden geladen …</p>
 		<div id="store-app-grid" class="store-grid-cards"></div>
+		<p id="store-apps-leer" class="store-hint" hidden>Keine App gefunden. Versuche einen anderen Suchbegriff oder wähle „Alle“.</p>
 	</section>
 
 	<?php if ($_['isAdmin']): ?>

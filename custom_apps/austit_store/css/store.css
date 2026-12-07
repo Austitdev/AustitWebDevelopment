@@ -400,3 +400,57 @@ button:disabled {
 		text-align: center;
 	}
 }
+
+/* ------------------------------------------------ Kopf mit Suche + Kategorien */
+
+.store-apps-kopf {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-bottom: 6px;
+}
+
+.store-apps-kopf h3 {
+	margin: 0;
+}
+
+.store-apps-kopf input {
+	background: var(--austit-flaeche-dunkel, #17191c);
+	border: 1px solid color-mix(in srgb, var(--austit-akzent, #0080ff) 22%, transparent);
+	border-radius: 999px;
+	padding: 8px 16px;
+	color: var(--austit-text, #f0f3f6);
+	font-size: 0.9em;
+	min-width: 220px;
+}
+
+.store-apps-kopf input:focus {
+	border-color: var(--austit-akzent, #0080ff);
+	outline: none;
+}
+
+.store-kategorien {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 6px 0 4px;
+}
+
+.store-kat-chip {
+	font-size: 0.78em;
+	padding: 4px 12px;
+}
+
+.store-app-kategorien {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.store-badge-kat {
+	background: color-mix(in srgb, #57b6ff 8%, transparent);
+	color: #57b6ff;
+	border-color: color-mix(in srgb, #57b6ff 22%, transparent);
+}

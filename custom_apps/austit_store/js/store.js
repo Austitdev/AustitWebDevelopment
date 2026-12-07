@@ -11,7 +11,7 @@
 	'use strict';
 
 	var base = OC.generateUrl('/apps/austit_store');
-	var state = { apps: [], groups: [], isAdmin: false };
+	var state = { apps: [], groups: [], isAdmin: false, suche: '', kategorie: '' };
 
 	function $(id) { return document.getElementById(id); }
 
@@ -189,6 +189,17 @@
 		kopf.appendChild(statusBadge(app));
 		card.appendChild(kopf);
 
+		if (app.summary) {
+			card.appendChild(el('p', 'store-app-beschreibung', text(app.summary)));
+		}
+		if ((app.categories || []).length > 0) {
+			var cats = el('div', 'store-app-kategorien');
+			(app.categories || []).forEach(function (cat) {
+				cats.appendChild(el('span', 'store-badge store-badge-kat', text(cat)));
+			});
+			card.appendChild(cats);
+		}
+
 		if (state.isAdmin) {
 			card.appendChild(freigabeRow(app));
 			card.appendChild(adminActions(app));
@@ -278,14 +289,56 @@
 		return row;
 	}
 
+	function appPasst(app) {
+		if (state.kategorie !== '' && (app.categories || []).indexOf(state.kategorie) === -1) {
+			return false;
+		}
+		if (state.suche !== '') {
+			var heuhaufen = ((app.name || '') + ' ' + (app.id || '') + ' ' + (app.summary || '')).toLowerCase();
+			return heuhaufen.indexOf(state.suche) !== -1;
+		}
+		return true;
+	}
+
+	function renderKategorien() {
+		var wrap = $('store-kategorien');
+		if (!wrap) { return; }
+		wrap.textContent = '';
+		var kategorien = [];
+		state.apps.forEach(function (app) {
+			(app.categories || []).forEach(function (cat) {
+				if (kategorien.indexOf(cat) === -1) { kategorien.push(cat); }
+			});
+		});
+		if (kategorien.length === 0) { return; }
+
+		function chip(label, wert) {
+			var c = el('button', 'store-chip store-kat-chip' + (state.kategorie === wert ? ' store-chip-an' : ''), text(label));
+			c.type = 'button';
+			c.addEventListener('click', function () {
+				state.kategorie = wert;
+				renderKategorien();
+				renderApps();
+			});
+			wrap.appendChild(c);
+		}
+
+		chip('Alle', '');
+		kategorien.sort().forEach(function (kat) {
+			chip(kat, kat);
+		});
+	}
+
 	function renderApps() {
 		var grid = $('store-app-grid');
 		grid.textContent = '';
+		var sichtbar = state.apps.filter(appPasst);
 		$('store-apps-msg').hidden = state.apps.length > 0;
 		if (state.apps.length === 0) {
 			$('store-apps-msg').textContent = 'Keine Apps vorhanden.';
 		}
-		state.apps.forEach(function (app) {
+		$('store-apps-leer').hidden = sichtbar.length > 0 || state.apps.length === 0;
+		sichtbar.forEach(function (app) {
 			grid.appendChild(appCard(app));
 		});
 	}
@@ -295,6 +348,7 @@
 			state.apps = data.apps || [];
 			state.groups = data.groups || [];
 			state.isAdmin = !!data.isAdmin;
+			renderKategorien();
 			renderApps();
 		}).catch(function (e) {
 			$('store-apps-msg').hidden = false;
@@ -401,6 +455,13 @@
 		var uploadBtn = $('store-upload-btn');
 		if (uploadBtn) {
 			uploadBtn.addEventListener('click', eigeneAppHochladen);
+		}
+		var appSuche = $('store-app-suche');
+		if (appSuche) {
+			appSuche.addEventListener('input', function () {
+				state.suche = appSuche.value.trim().toLowerCase();
+				renderApps();
+			});
 		}
 		var searchBtn = $('store-nc-search-btn');
 		if (searchBtn) {
