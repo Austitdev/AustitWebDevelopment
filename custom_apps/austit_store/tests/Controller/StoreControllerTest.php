@@ -87,8 +87,8 @@ final class StoreControllerTest extends TestCase {
 
 	public function testAppsOnlyShowsReleasedAppsToUser(): void {
 		$this->request->method('getParam')->willReturn(null);
-		$this->installer->method('listCustomApps')->willReturn([
-			['id' => 'esign', 'name' => 'eSign', 'version' => '1.0', 'enabled' => true],
+		$this->installer->method('listAllApps')->willReturn([
+			['id' => 'esign', 'name' => 'eSign', 'version' => '1.0', 'summary' => '', 'categories' => [], 'enabled' => true, 'core' => false],
 			['id' => 'austit_tickets', 'name' => 'Tickets', 'version' => '1.0', 'enabled' => true],
 		]);
 		$this->appManager->method('getAppPath')->willReturn('');
@@ -104,8 +104,8 @@ final class StoreControllerTest extends TestCase {
 	public function testAppsIncludesFreigabeAndEnabledStateForAdmin(): void {
 		$this->groupManager->method('isAdmin')->willReturn(true);
 		$this->request->method('getParam')->willReturn(null);
-		$this->installer->method('listCustomApps')->willReturn([
-			['id' => 'esign', 'name' => 'eSign', 'version' => '1.0', 'enabled' => true],
+		$this->installer->method('listAllApps')->willReturn([
+			['id' => 'esign', 'name' => 'eSign', 'version' => '1.0', 'summary' => '', 'categories' => [], 'enabled' => true, 'core' => false],
 			['id' => 'austit_tickets', 'name' => 'Tickets', 'version' => '1.0', 'enabled' => true],
 		]);
 		$this->appManager->method('getAppPath')->willReturn('');
@@ -135,7 +135,7 @@ final class StoreControllerTest extends TestCase {
 			'selected' => true,
 			default => null,
 		});
-		$this->installer->method('listCustomApps')->willReturn([['id' => 'esign', 'name' => 'eSign', 'version' => '1.0', 'enabled' => true]]);
+		$this->installer->method('listAllApps')->willReturn([['id' => 'esign', 'name' => 'eSign', 'version' => '1.0', 'summary' => '', 'categories' => [], 'enabled' => true, 'core' => false]]);
 		$this->config->expects($this->once())
 			->method('setUserValue')
 			->with('alice', 'austit_store', 'selected_apps', '["esign"]');
@@ -152,7 +152,7 @@ final class StoreControllerTest extends TestCase {
 			'selected' => true,
 			default => null,
 		});
-		$this->installer->method('listCustomApps')->willReturn([['id' => 'austit_tickets', 'name' => 'Tickets', 'version' => '1.0', 'enabled' => true]]);
+		$this->installer->method('listAllApps')->willReturn([['id' => 'austit_tickets', 'name' => 'Tickets', 'version' => '1.0', 'enabled' => true]]);
 
 		$response = $this->controller()->setSelection();
 

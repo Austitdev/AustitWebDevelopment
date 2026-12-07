@@ -172,7 +172,8 @@ class StoreController extends Controller {
 		$systemApps = $this->systemApps();
 		$userAppsMap = $this->userAppsMap();
 
-		$apps = $this->installer->listCustomApps();
+		// Katalog: eigene Apps (custom_apps) + vorinstallierte Nextcloud-Apps (apps/)
+		$apps = $this->installer->listAllApps();
 		if (!$admin) {
 			$apps = array_values(array_filter($apps, fn (array $app): bool => $this->maySelectApp($app['id'])));
 		}
@@ -229,7 +230,7 @@ class StoreController extends Controller {
 		if (in_array($appId, $this->systemApps(), true) && !$selected) {
 			return new DataResponse(['error' => 'Diese Standard-App kann nicht abgewählt werden.'], 403);
 		}
-		$installed = array_column($this->installer->listCustomApps(), 'id');
+		$installed = array_column($this->installer->listAllApps(), 'id');
 		if (!in_array($appId, $installed, true)) {
 			return new DataResponse(['error' => 'Die App ist nicht installiert.'], 404);
 		}
@@ -377,7 +378,7 @@ class StoreController extends Controller {
 			return new DataResponse(['error' => $e->getMessage()], 403);
 		}
 		$query = mb_strtolower(trim((string)($this->request->getParam('q') ?? $this->jsonParam('q', ''))));
-		$installed = array_column($this->installer->listCustomApps(), 'id');
+		$installed = array_column($this->installer->listAllApps(), 'id');
 
 		$apps = [];
 		foreach ($this->appFetcher->get() as $app) {

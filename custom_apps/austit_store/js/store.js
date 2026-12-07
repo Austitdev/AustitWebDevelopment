@@ -187,6 +187,9 @@
 		titelWrap.appendChild(el('span', 'store-app-version', text('Version ' + (app.version || '?'))));
 		kopf.appendChild(titelWrap);
 		kopf.appendChild(statusBadge(app));
+		if (app.core) {
+			kopf.appendChild(el('span', 'store-badge store-badge-kat', text('Nextcloud')));
+		}
 		card.appendChild(kopf);
 
 		if (app.summary) {
@@ -258,7 +261,9 @@
 				message(e.message, false);
 			});
 		});
-		actions.appendChild(removeBtn);
+		if (!app.core) {
+			actions.appendChild(removeBtn);
+		}
 		return actions;
 	}
 
