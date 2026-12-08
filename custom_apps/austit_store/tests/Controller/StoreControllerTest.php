@@ -50,6 +50,7 @@ final class StoreControllerTest extends TestCase {
 		$this->urlGenerator = $this->createMock(IURLGenerator::class);
 
 		$this->groupManager->method('isAdmin')->willReturn(false);
+		$this->groupManager->method('getUserGroups')->willReturn([]);
 		$this->userSession->method('getUser')->willReturn($this->user('alice'));
 		$this->appConfigValues = [
 			'austit_store:user_apps' => '{"esign":[]}',
@@ -169,6 +170,17 @@ final class StoreControllerTest extends TestCase {
 
 		$this->assertSame(200, $response->getStatus());
 		$this->assertSame(['ok' => true], $response->getData());
+	}
+
+	public function testSelfInstallRejectedWithoutPermission(): void {
+		$this->request->method('getParam')->willReturnCallback(static fn (string $key): mixed => match ($key) {
+			'appId' => 'calendar',
+			default => null,
+		});
+
+		$response = $this->controller()->selfInstall();
+
+		$this->assertSame(403, $response->getStatus());
 	}
 
 	public function testNonAdminCannotEnableApps(): void {

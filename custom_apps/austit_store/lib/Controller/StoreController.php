@@ -87,6 +87,19 @@ class StoreController extends Controller {
 		return is_array($map) ? $map : [];
 	}
 
+	/**
+	 * Apps, die Nutzer im Store selbst installieren duerfen (Self-Service).
+	 * Installation legt die App einmalig auf den Server, aktiviert sie aber
+	 * nur fuer die Gruppen des Nutzers. @return list<string>
+	 */
+	private function userInstallable(): array {
+		$apps = json_decode($this->config->getAppValue(Application::APP_ID, 'user_installable', '[]'), true);
+		if (!is_array($apps)) {
+			return [];
+		}
+		return array_values(array_filter($apps, static fn ($app): bool => is_string($app) && preg_match('/^[a-z0-9_]+$/', $app)));
+	}
+
 	/** @return list<string> */
 	private function systemApps(): array {
 		$apps = json_decode($this->config->getAppValue(Application::APP_ID, 'system_apps', '[]'), true);
@@ -192,10 +205,21 @@ class StoreController extends Controller {
 
 		// Katalog: eigene Apps (custom_apps) + vorinstallierte Nextcloud-Apps (apps/)
 		$apps = $this->installer->listAllApps();
+		$installable = $this->userInstallable();
 		if (!$admin) {
-			$apps = array_values(array_filter($apps, fn (array $app): bool => $this->maySelectApp($app['id'])));
+			// Nutzer sehen freigegebene Apps und solche, die sie selbst installieren duerfen
+			$apps = array_values(array_filter(
+				$apps,
+				fn (array $app): bool => $this->maySelectApp($app['id']) || in_array($app['id'], $installable, true)
+			));
 		}
 		$disabled = $this->disabledApps($user->getUID());
+		$userGroupIds = [];
+		if (!$admin) {
+			foreach ($this->groupManager->getUserGroups($user) as $group) {
+				$userGroupIds[] = $group->getGID();
+			}
+		}
 		$result = [];
 		foreach ($apps as $app) {
 			$state = $this->enabledState($app['id']);
@@ -211,12 +235,29 @@ class StoreController extends Controller {
 				'isSystem' => in_array($app['id'], $systemApps, true),
 				'freigabe' => array_key_exists($app['id'], $userAppsMap) ? $userAppsMap[$app['id']] : null,
 				'selected' => $this->isAppActive($app['id'], array_key_exists($app['id'], $userAppsMap) ? $userAppsMap[$app['id']] : null, $disabled),
+				'installable' => in_array($app['id'], $installable, true),
+				'activeForUser' => $state['enabled'] && ($state['groups'] === [] || array_intersect($state['groups'], $userGroupIds) !== []),
 			];
+		}
+		$installableResult = [];
+		if (!$admin) {
+			// Selbst installierbare Apps, die fuer diesen Nutzer noch nicht aktiv sind
+			$installableResult = array_values(array_filter(
+				$result,
+				fn (array $app): bool => $app['installable'] && !$app['activeForUser']
+			));
+			// Hauptliste: nur aktive Apps
+			$result = array_values(array_filter(
+				$result,
+				fn (array $app): bool => $app['activeForUser']
+			));
 		}
 		return new DataResponse([
 			'apps' => $result,
 			'isAdmin' => $admin,
 			'groups' => $admin ? $this->allGroups() : [],
+			'installable' => $installableResult,
+			'userInstallable' => $installable,
 		]);
 	}
 
@@ -336,6 +377,65 @@ class StoreController extends Controller {
 			return $this->fail($e, 500);
 		}
 		return new DataResponse(['removed' => $appId]);
+	}
+
+	/**
+	 * Nutzer installiert eine App selbst (Self-Service): Die App wird bei
+	 * Bedarf einmalig aus dem Nextcloud App Store geholt (falls noch nicht
+	 * auf dem Server) und NUR fuer die Gruppen dieses Nutzers aktiviert.
+	 * Andere Nutzer merken davon nichts.
+	 */
+	#[NoAdminRequired]
+	public function selfInstall(): DataResponse {
+		$user = $this->userSession->getUser();
+		if ($user === null) {
+			return new DataResponse(['error' => 'Anmeldung erforderlich.'], 403);
+		}
+		$appId = trim((string)$this->jsonParam('appId', ''));
+		if (!preg_match('/^[a-z0-9_]+$/', $appId)) {
+			return new DataResponse(['error' => 'Ungültige App-ID.'], 400);
+		}
+		if (!in_array($appId, $this->userInstallable(), true)) {
+			return new DataResponse(['error' => 'Diese App kannst du nicht selbst installieren.'], 403);
+		}
+		$groupIds = [];
+		foreach ($this->groupManager->getUserGroups($user) as $group) {
+			$groupIds[] = $group->getGID();
+		}
+		if ($groupIds === []) {
+			return new DataResponse(['error' => 'Du bist keiner Gruppe zugeordnet – wende dich an die Verwaltung.'], 400);
+		}
+
+		$state = $this->enabledState($appId);
+		if ($state['enabled'] && $state['groups'] === []) {
+			// Instanzweit aktiv - fuer diesen Nutzer laengst verfuegbar
+			return new DataResponse(['installed' => $appId, 'groups' => $groupIds, 'alreadyActive' => true]);
+		}
+		if (!$state['enabled'] && $this->appManager->getAppPath($appId) === '') {
+			// Einmalig auf den Server laden (NC App Store), ohne es fuer alle zu aktivieren
+			if (!$this->config->getSystemValueBool('appstoreenabled', true)) {
+				return new DataResponse(['error' => 'Der Nextcloud App Store ist in dieser Instanz deaktiviert.'], 400);
+			}
+			try {
+				$this->ncInstaller->downloadApp($appId);
+				$this->ncInstaller->installApp($appId, false);
+			} catch (\Throwable $e) {
+				return new DataResponse(['error' => 'Installation fehlgeschlagen: ' . $e->getMessage()], 502);
+			}
+		}
+
+		// Aktivierung: bestehende Gruppen nicht entfernen, eigene hinzufuegen
+		$targetGroups = array_values(array_unique([...$state['groups'], ...$groupIds]));
+		$arguments = ['app:enable'];
+		foreach ($targetGroups as $groupId) {
+			$arguments[] = '--groups=' . $groupId;
+		}
+		$arguments[] = $appId;
+		$occ = $this->runOcc($arguments);
+		if (!$occ['ok']) {
+			return new DataResponse(['error' => 'Aktivierung fehlgeschlagen: ' . $occ['output']], 500);
+		}
+		return new DataResponse(['installed' => $appId, 'groups' => $targetGroups]);
 	}
 
 	// ------------------------------------------------------------- Eigene Apps
@@ -465,6 +565,7 @@ class StoreController extends Controller {
 		}
 		return new DataResponse([
 			'userApps' => $this->userAppsMap(),
+			'userInstallable' => $this->userInstallable(),
 			'systemApps' => $this->systemApps(),
 			'groups' => $this->allGroups(),
 		]);
@@ -491,6 +592,15 @@ class StoreController extends Controller {
 				}
 			}
 			$this->config->setAppValue(Application::APP_ID, 'user_apps', json_encode($clean));
+		}
+
+		$userInstallable = $this->jsonParam('userInstallable', null);
+		if (is_array($userInstallable)) {
+			$clean = array_values(array_unique(array_filter(
+				$userInstallable,
+				static fn ($appId): bool => is_string($appId) && preg_match('/^[a-z0-9_]+$/', $appId)
+			)));
+			$this->config->setAppValue(Application::APP_ID, 'user_installable', json_encode($clean));
 		}
 
 		$systemApps = $this->jsonParam('systemApps', null);
