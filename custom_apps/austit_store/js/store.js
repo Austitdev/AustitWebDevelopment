@@ -209,7 +209,8 @@
 		kopf.appendChild(titelWrap);
 		kopf.appendChild(statusBadge(app));
 		if (app.core) {
-			kopf.appendChild(el('span', 'store-badge store-badge-kat', text('Nextcloud')));
+			var label = app.id.indexOf('austit') === 0 ? 'austit App' : 'Nextcloud';
+			kopf.appendChild(el('span', 'store-badge store-badge-kat', text(label)));
 		}
 		card.appendChild(kopf);
 
