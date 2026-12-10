@@ -356,3 +356,13 @@ path = "core/img/libreoffice.svg"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2011-2026 The Document Foundation"
 SPDX-License-Identifier = "LicenseRef-TheDocumentFoundationTrademarks"
+
+# --- austit Cloud: Binaries, JSON-Manifeste, Lockfiles und Dev-Assets ---
+# Diese Dateien tragen keinen Kommentar-Header; Copyright und Lizenz
+# gelten hier zusammengefasst.
+
+[[annotations]]
+path = ["apps/austit_notebook/package.json", "apps/austit_notebook/package-lock.json", "apps/austit_talk/openapi*.json", "apps/austit_updates/openapi.json", "apps/austit_updates/update-manifest.json", "custom_apps/austit_store/screenshots/*.png", "austit-dev/theming/*", "austit-dev/collabora-proof_key.pem", "themes/austit/core/img/favicon-touch.png", "themes/austit/core/img/icon-192.png", "themes/austit/core/img/icon-512.png", "user_screenshot.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 austit.de"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
