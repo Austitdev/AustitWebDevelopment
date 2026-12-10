@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 austit.de
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
 # esign – Unterschriften & Lastschriften für Nextcloud
 
 Nextcloud-App (NC 28+) zum elektronischen Einholen von SEPA-Lastschriftmandaten:

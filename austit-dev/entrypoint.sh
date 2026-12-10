@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 austit.de
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 
+
 #!/bin/sh
 # Startskript der lokalen Dev-Instanz: installiert Nextcloud beim ersten Start
 # in die Dev-Datenbank und startet danach Apache.
