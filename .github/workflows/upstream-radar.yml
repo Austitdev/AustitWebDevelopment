@@ -34,8 +34,8 @@ jobs:
       - name: Nextcloud-Upstream-Tags holen
         run: |
           set -euo pipefail
-          git remote add upstream https://github.com/nextcloud/server.git
-          git fetch upstream 'refs/tags/v35*:refs/tags/v35*' --no-tags --depth 1
+          git remote add nc-upstream https://github.com/nextcloud/server.git
+          git fetch nc-upstream 'refs/tags/v35*:refs/tags/v35*' --no-tags --depth 1
 
       - name: Versionen bestimmen
         id: basis

@@ -41,8 +41,8 @@ jobs:
       - name: Upstream-Tags holen
         run: |
           set -euo pipefail
-          git remote add upstream https://github.com/nextcloud/server.git
-          git fetch upstream 'refs/tags/v35*:refs/tags/v35*' --no-tags --depth 1
+          git remote add nc-upstream https://github.com/nextcloud/server.git
+          git fetch nc-upstream 'refs/tags/v35*:refs/tags/v35*' --no-tags --depth 1
 
       - name: Basis- und Ziel-Version bestimmen
         id: basis
@@ -71,7 +71,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          LAUF="$(gh run list --workflow austit-checks.yml --branch main --limit 1 --json conclusion --jq '.[0].conclusion')"
+          LAUF="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow austit-checks.yml --branch main --limit 1 --json conclusion --jq '.[0].conclusion')"
           if [ "$LAUF" != "success" ]; then
             echo "::error::Letzter austit-checks-Lauf auf main ist '$LAUF' - kein Auto-Update auf instabiler Basis."
             exit 1
