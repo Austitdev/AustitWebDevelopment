@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 austit.de
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
 # austit_tickets – Ticketsystem für Nextcloud
 
 Einfaches Ticketsystem (NC 28+) für den internen Gebrauch.
