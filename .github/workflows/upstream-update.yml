@@ -1,0 +1,189 @@
+# SPDX-FileCopyrightText: 2026 austit.de
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Upstream-Auto-Update: Spielt Nextcloud-Patch-Updates automatisch ein.
+#
+# Vorgehen (Blob-SHA-Vergleich, keine gemeinsame Git-Historie noetig):
+#   - Basis = eigene Nextcloud-Version (version.php), Ziel = neueste
+#     stabile Version im gleichen 35er-Zweig (ohne rc/beta).
+#   - Dateien, die WIR nie angefasst haben: Upstream-Version wird
+#     automatisch uebernommen (inkl. version.php -> neue Versionsnummer).
+#   - Dateien, die wir angepasst haben: bleiben UNVERAENDERT (Konfliktliste
+#     im Summary + Artifact fuer die spaetere Handarbeit).
+#   - Commit + Push auf main; danach laufen austit-checks als Qualitaets-
+#     tor. Vor jedem Lauf wird geprueft, ob der letzte Push gruen war.
+#
+# Ausfuehrung: jeden Dienstag 6:30 Uhr oder manuell.
+name: Upstream-Auto-Update
+
+on:
+  schedule:
+    - cron: '30 6 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: upstream-auto-update
+  cancel-in-progress: false
+
+jobs:
+  auto-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (Fork)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          token: ${{ github.token }}
+
+      - name: Upstream-Tags holen
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/nextcloud/server.git
+          git fetch upstream 'refs/tags/v35*:refs/tags/v35*' --no-tags --depth 1
+
+      - name: Basis- und Ziel-Version bestimmen
+        id: basis
+        run: |
+          set -euo pipefail
+          NC_VERSION="$(grep -oP "OC_VersionString = '\K[^']+" version.php)"
+          BASE_TAG="v${NC_VERSION}"
+          NEU="$(printf '%s\n' $(git tag --list 'v35*') \
+            | grep -v -E 'rc|beta|alpha|dev|GIT' \
+            | sort -V | awk -v base="$BASE_TAG" 'index($0, base) != 1' \
+            | sort -V | tail -1 || true)"
+          if [ -z "$NEU" ] || [ "$NEU" = "$BASE_TAG" ]; then
+            echo "Auf $BASE_TAG ist keine neuere stabile Upstream-Version vorhanden - nichts zu tun."
+            echo "neu=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Basis: $BASE_TAG  Ziel: $NEU"
+          {
+            echo "neu=$NEU"
+            echo "base=$BASE_TAG"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Sicherheitscheck - letzter CI-Lauf gruen?
+        if: steps.basis.outputs.neu != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          LAUF="$(gh run list --workflow austit-checks.yml --branch main --limit 1 --json conclusion --jq '.[0].conclusion')"
+          if [ "$LAUF" != "success" ]; then
+            echo "::error::Letzter austit-checks-Lauf auf main ist '$LAUF' - kein Auto-Update auf instabiler Basis."
+            exit 1
+          fi
+          echo "Basis ist gruen (austit-checks: success)."
+
+      - name: Risikofreie Dateien uebernehmen, Konfliktliste schreiben
+        if: steps.basis.outputs.neu != ''
+        run: |
+          set -euo pipefail
+          NEU="${{ steps.basis.outputs.neu }}"
+          BASE="${{ steps.basis.outputs.base }}"
+
+          SICHER=/tmp/sicher.txt
+          KONFLIKT=/tmp/konflikt.txt
+          LOESCH=/tmp/loesch.txt
+          : > "$SICHER"; : > "$KONFLIKT"; : > "$LOESCH"
+
+          while IFS=$'\t' read -r status pfad rest; do
+            [ -n "${pfad:-}" ] || continue
+            case "$pfad" in
+              .github/*|.git*) continue ;;
+              custom_apps/*) continue ;;
+              apps/austit_*|apps/appstore/*|themes/austit/*|austit-dev/*) continue ;;
+            esac
+
+            BASE_BLOB="$(git rev-parse "$BASE:$pfad" 2>/dev/null || echo fehlt)"
+            UNSER_BLOB="$(git rev-parse "HEAD:$pfad" 2>/dev/null || echo fehlt)"
+
+            if [ "$BASE_BLOB" = "fehlt" ]; then
+              if [ "$UNSER_BLOB" = "fehlt" ]; then
+                echo "$pfad" >> "$SICHER"
+              else
+                echo "$pfad" >> "$KONFLIKT"
+              fi
+              continue
+            fi
+            if [ "$status" = "D" ]; then
+              if [ "$UNSER_BLOB" = "$BASE_BLOB" ]; then
+                echo "$pfad" >> "$LOESCH"
+              fi
+              continue
+            fi
+            if [ "$UNSER_BLOB" = "$BASE_BLOB" ]; then
+              echo "$pfad" >> "$SICHER"
+            else
+              echo "$pfad" >> "$KONFLIKT"
+            fi
+          done < <(git diff --no-renames --name-status "$BASE" "$NEU")
+
+          # Risikofreie Dateien: Upstream-Version uebernehmen
+          while IFS= read -r pfad; do
+            [ -n "$pfad" ] || continue
+            git checkout "$NEU" -- "$pfad"
+          done < "$SICHER"
+
+          # Upstream-Loeschungen uebernehmen (nur wenn unsere Kopie unveraendert war)
+          while IFS= read -r pfad; do
+            [ -n "$pfad" ] || continue
+            git rm -q "$pfad"
+          done < "$LOESCH"
+
+          SICHER_N="$(grep -c . "$SICHER" || true)"
+          KONFLIKT_N="$(grep -c . "$KONFLIKT" || true)"
+          LOESCH_N="$(grep -c . "$LOESCH" || true)"
+          echo "Übernommen: $SICHER_N, gelöscht: $LOESCH_N, ausgespart (unsere Anpassungen): $KONFLIKT_N"
+          {
+            echo "sicher=$SICHER_N"
+            echo "konflikt=$KONFLIKT_N"
+            echo "loesch=$LOESCH_N"
+          } >> "$GITHUB_ENV"
+
+          MAX=200
+          {
+            echo "## Upstream-Auto-Update: $BASE -> $NEU"
+            echo ""
+            echo "- **$SICHER_N Dateien automatisch übernommen**"
+            echo "- **$LOESCH_N Dateien entfernt** (Upstream-Löschung, unsere Kopie war unangetastet)"
+            echo "- **$KONFLIKT_N Dateien ausgespart** (von uns angepasst - Handarbeit, siehe unten)"
+            echo ""
+            echo "### Ausgesparte Dateien (unsere Anpassungen + Upstream-Änderung)"
+            echo '```'
+            head -$MAX "$KONFLIKT"
+            [ "$KONFLIKT_N" -gt "$MAX" ] && echo "... und weitere $(( KONFLIKT_N - MAX )) (siehe Artifact)"
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Commit und Push
+        if: steps.basis.outputs.neu != ''
+        run: |
+          set -euo pipefail
+          NEU="${{ steps.basis.outputs.neu }}"
+          BASE="${{ steps.basis.outputs.base }}"
+          if git diff --quiet && git diff --cached --quiet; then
+            echo "Nichts zu committen."
+            exit 0
+          fi
+          git config user.name "austit-updater[bot]"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit \
+            -m "chore(upstream): $BASE -> $NEU automatisch einspielen" \
+            -m "Risikofreie Dateien (${{ env.sicher }}) und Upstream-Loeschungen (${{ env.loesch }}) automatisch uebernommen; ${{ env.konflikt }} von uns angepasste Dateien bleiben unveraendert (Konfliktliste im Workflow-Run). Generiert von .github/workflows/upstream-update.yml." \
+            -m "Assisted-by: VibeCode:zai-glm-5-3"
+          git push origin HEAD:main
+
+      - name: Listen als Artifact
+        if: steps.basis.outputs.neu != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: upstream-auto-update
+          path: |
+            /tmp/sicher.txt
+            /tmp/konflikt.txt
+            /tmp/loesch.txt
