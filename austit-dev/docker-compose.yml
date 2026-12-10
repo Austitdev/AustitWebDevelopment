@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 austit.de
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 
+
 # Lokale Entwicklungsumgebung fuer die austit Cloud.
 # Das Repo muss im WSL-Dateisystem liegen (z.B. ~/PhpstormProjects/untitled in Ubuntu), auf C:\
 # braucht jede Seite wegen des langsamen Windows-Mounts mehrere Sekunden.
