@@ -134,6 +134,76 @@ jobs:
             git rm -q "$pfad"
           done < "$LOESCH"
 
+          # ----------------- spreed (austit Talk) -----------------
+          # Gleiche Logik PRO DATEI: nur unangetastete Dateien werden
+          # uebernommen; Dateien mit eigenen Aenderungen bleiben exakt
+          # wie sie sind und landen in der spreed-Konfliktliste.
+          git remote add spreed-upstream https://github.com/nextcloud/spreed.git
+          git fetch spreed-upstream 'refs/tags/v25*:refs/tags/v25*' --no-tags --depth 1
+          SPREED_BASE="$(grep -oP '<version>\K[^<]+' custom_apps/spreed/appinfo/info.xml | head -1)"
+          SPREED_BASE_TAG="v${SPREED_BASE}"
+          SPREED_NEU="$(printf '%s\n' $(git tag --list 'v25*') \
+            | grep -v -E 'rc|beta|alpha|dev' \
+            | sort -V | awk -v base="$SPREED_BASE_TAG" 'index($0, base) != 1' \
+            | sort -V | tail -1 || true)"
+          SPREED_SICHER=/tmp/spreed-sicher.txt
+          SPREED_KONFLIKT=/tmp/spreed-konflikt.txt
+          SPREED_LOESCH=/tmp/spreed-loesch.txt
+          : > "$SPREED_SICHER"; : > "$SPREED_KONFLIKT"; : > "$SPREED_LOESCH"
+          SPREED_STATUS="aktuell"
+          if [ -n "$SPREED_NEU" ] && [ "$SPREED_NEU" != "$SPREED_BASE_TAG" ]; then
+            echo "spreed: $SPREED_BASE_TAG -> $SPREED_NEU"
+            while IFS=$'\t' read -r status pfad rest; do
+              [ -n "${pfad:-}" ] || continue
+              case "$pfad" in .github/*|.git*|tests/*) continue ;; esac
+              ZIELPFAD="custom_apps/spreed/$pfad"
+              BASE_BLOB="$(git rev-parse "$SPREED_BASE_TAG:$pfad" 2>/dev/null || echo fehlt)"
+              UNSER_BLOB="$(git rev-parse "HEAD:$ZIELPFAD" 2>/dev/null || echo fehlt)"
+              if [ "$BASE_BLOB" = "fehlt" ]; then
+                if [ "$UNSER_BLOB" = "fehlt" ]; then
+                  echo "$pfad" >> "$SPREED_SICHER"
+                else
+                  echo "$pfad" >> "$SPREED_KONFLIKT"
+                fi
+                continue
+              fi
+              if [ "$status" = "D" ]; then
+                if [ "$UNSER_BLOB" = "$BASE_BLOB" ]; then
+                  echo "$pfad" >> "$SPREED_LOESCH"
+                fi
+                continue
+              fi
+              if [ "$UNSER_BLOB" = "$BASE_BLOB" ]; then
+                echo "$pfad" >> "$SPREED_SICHER"
+              else
+                echo "$pfad" >> "$SPREED_KONFLIKT"
+              fi
+            done < <(git diff --no-renames --name-status "$SPREED_BASE_TAG" "$SPREED_NEU")
+
+            # Nur die NICHT angefassten Dateien uebernehmen
+            while IFS= read -r pfad; do
+              [ -n "$pfad" ] || continue
+              mkdir -p "custom_apps/spreed/$(dirname "$pfad")"
+              git show "$SPREED_NEU:$pfad" > "custom_apps/spreed/$pfad"
+            done < "$SPREED_SICHER"
+            while IFS= read -r pfad; do
+              [ -n "$pfad" ] || continue
+              git rm -q "custom_apps/spreed/$pfad"
+            done < "$SPREED_LOESCH"
+            SPREED_STATUS="aktualisiert"
+            echo "spreed: $(grep -c . "$SPREED_SICHER" || true) uebernommen, $(grep -c . "$SPREED_LOESCH" || true) entfernt, $(grep -c . "$SPREED_KONFLIKT" || true) ausgespart (unsere Aenderungen)"
+          else
+            echo "spreed bereits aktuell ($SPREED_BASE_TAG)."
+          fi
+          {
+            echo "spreed_base=$SPREED_BASE_TAG"
+            echo "spreed_neu=${SPREED_NEU:-$SPREED_BASE_TAG}"
+            echo "spreed_status=$SPREED_STATUS"
+            echo "spreed_sicher=$(grep -c . "$SPREED_SICHER" || true)"
+            echo "spreed_loesch=$(grep -c . "$SPREED_LOESCH" || true)"
+            echo "spreed_konflikt=$(grep -c . "$SPREED_KONFLIKT" || true)"
+          } >> "$GITHUB_ENV"
+
           SICHER_N="$(grep -c . "$SICHER" || true)"
           KONFLIKT_N="$(grep -c . "$KONFLIKT" || true)"
           LOESCH_N="$(grep -c . "$LOESCH" || true)"
@@ -156,6 +226,15 @@ jobs:
             echo '```'
             head -$MAX "$KONFLIKT"
             [ "$KONFLIKT_N" -gt "$MAX" ] && echo "... und weitere $(( KONFLIKT_N - MAX )) (siehe Artifact)"
+            echo '```'
+            echo ""
+            echo "## Talk (spreed): ${{ env.spreed_base }} -> ${{ env.spreed_neu }}"
+            echo ""
+            echo "- **${{ env.spreed_sicher }} Dateien automatisch übernommen** (unangetastet)"
+            echo "- **${{ env.spreed_loesch }} Dateien entfernt** (Upstream-Löschung, Kopie unangetastet)"
+            echo "- **${{ env.spreed_konflikt }} Dateien ausgespart** — unsere Anpassungen bleiben exakt so:"
+            echo '```'
+            head -200 /tmp/spreed-konflikt.txt
             echo '```'
           } >> "${GITHUB_STEP_SUMMARY}"
 
@@ -188,3 +267,6 @@ jobs:
             /tmp/sicher.txt
             /tmp/konflikt.txt
             /tmp/loesch.txt
+            /tmp/spreed-sicher.txt
+            /tmp/spreed-konflikt.txt
+            /tmp/spreed-loesch.txt
