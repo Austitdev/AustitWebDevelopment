@@ -174,7 +174,8 @@ jobs:
           git add -A
           git commit \
             -m "chore(upstream): $BASE -> $NEU automatisch einspielen" \
-            -m "Risikofreie Dateien (${{ env.sicher }}) und Upstream-Loeschungen (${{ env.loesch }}) automatisch uebernommen; ${{ env.konflikt }} von uns angepasste Dateien bleiben unveraendert (Konfliktliste im Workflow-Run). Generiert von .github/workflows/upstream-update.yml." \
+            -m "Core: ${{ env.sicher }} risikofreie Dateien und ${{ env.loesch }} Loeschungen uebernommen, ${{ env.konflikt }} angepasste Dateien ausgespart." \
+            -m "Talk: spreed ${{ env.spreed_base }} -> ${{ env.spreed_neu }}: ${{ env.spreed_sicher }} uebernommen, ${{ env.spreed_loesch }} entfernt, ${{ env.spreed_konflikt }} ausgespart. Generiert von .github/workflows/upstream-update.yml." \
             -m "Assisted-by: VibeCode:zai-glm-5-3"
           git push origin HEAD:main
 

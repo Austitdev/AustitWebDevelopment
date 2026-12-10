@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<files psalm-version="6.20.0@804f03c0c183d149fcd4b8c7c0c9b3fbf836d34c">
+  <file src="lib/AppInfo/Application.php">
+    <UndefinedClass>
+      <code><![CDATA[BeforeTemplateRenderedEvent]]></code>
+      <code><![CDATA[BeforeTemplateRenderedEvent]]></code>
+      <code><![CDATA[CircleEditedEvent]]></code>
+      <code><![CDATA[EditingCircleEvent]]></code>
+    </UndefinedClass>
+  </file>
+  <file src="lib/Authenticator.php">
+    <NoInterfaceProperties>
+      <code><![CDATA[$this->request->server]]></code>
+    </NoInterfaceProperties>
+  </file>
+  <file src="lib/Capabilities.php">
+    <DeprecatedInterface>
+      <code><![CDATA[private]]></code>
+    </DeprecatedInterface>
+  </file>
+  <file src="lib/Chat/CommentsManager.php">
+    <UndefinedMethod>
+      <code><![CDATA[getLastKnownComment]]></code>
+    </UndefinedMethod>
+  </file>
+  <file src="lib/Chat/Parser/SystemMessage.php">
+    <UndefinedClass>
+      <code><![CDATA[Reader]]></code>
+    </UndefinedClass>
+    <UndefinedInterfaceMethod>
+      <code><![CDATA[getContent]]></code>
+    </UndefinedInterfaceMethod>
+  </file>
+  <file src="lib/Command/PhoneNumber/AddPhoneNumber.php">
+    <UndefinedConstant>
+      <code><![CDATA[self::FAILURE]]></code>
+      <code><![CDATA[self::FAILURE]]></code>
+      <code><![CDATA[self::FAILURE]]></code>
+      <code><![CDATA[self::FAILURE]]></code>
+      <code><![CDATA[self::SUCCESS]]></code>
+      <code><![CDATA[self::SUCCESS]]></code>
+    </UndefinedConstant>
+  </file>
+  <file src="lib/Command/PhoneNumber/FindPhoneNumber.php">
+    <UndefinedConstant>
+      <code><![CDATA[self::FAILURE]]></code>
+      <code><![CDATA[self::FAILURE]]></code>
+      <code><![CDATA[self::FAILURE]]></code>
+      <code><![CDATA[self::SUCCESS]]></code>
+      <code><![CDATA[self::SUCCESS]]></code>
+    </UndefinedConstant>
+  </file>
+  <file src="lib/Command/PhoneNumber/ImportPhoneNumbers.php">
+    <UndefinedConstant>
+      <code><![CDATA[self::FAILURE]]></code>
+      <code><![CDATA[self::FAILURE]]></code>
+      <code><![CDATA[self::FAILURE]]></code>
+      <code><![CDATA[self::FAILURE]]></code>
+      <code><![CDATA[self::SUCCESS]]></code>
+    </UndefinedConstant>
+  </file>
+  <file src="lib/Command/PhoneNumber/RemovePhoneNumber.php">
+    <UndefinedConstant>
+      <code><![CDATA[self::FAILURE]]></code>
+      <code><![CDATA[self::SUCCESS]]></code>
+    </UndefinedConstant>
+  </file>
+  <file src="lib/Command/PhoneNumber/RemoveUser.php">
+    <UndefinedConstant>
+      <code><![CDATA[self::SUCCESS]]></code>
+    </UndefinedConstant>
+  </file>
+  <file src="lib/Controller/RoomController.php">
+    <DeprecatedConstant>
+      <code><![CDATA[Room::OBJECT_TYPE_PHONE_LEGACY]]></code>
+    </DeprecatedConstant>
+  </file>
+  <file src="lib/Controller/TempAvatarController.php">
+    <MissingDependency>
+      <code><![CDATA[\OCP\Image]]></code>
+    </MissingDependency>
+    <UndefinedClass>
+      <code><![CDATA[$e]]></code>
+      <code><![CDATA[NotSquareException]]></code>
+    </UndefinedClass>
+  </file>
+  <file src="lib/Files/Util.php">
+    <InvalidArgument>
+      <code><![CDATA[$fileId]]></code>
+    </InvalidArgument>
+  </file>
+  <file src="lib/Listener/CalDavEventListener.php">
+    <UndefinedClass>
+      <code><![CDATA[Reader]]></code>
+    </UndefinedClass>
+  </file>
+  <file src="lib/Listener/CircleEditedListener.php">
+    <UndefinedClass>
+      <code><![CDATA[EditingCircleEvent]]></code>
+    </UndefinedClass>
+  </file>
+  <file src="lib/Listener/RestrictStartingCalls.php">
+    <DeprecatedConstant>
+      <code><![CDATA[Room::OBJECT_TYPE_PHONE_LEGACY]]></code>
+    </DeprecatedConstant>
+  </file>
+  <file src="lib/MatterbridgeManager.php">
+    <UndefinedClass>
+      <code><![CDATA[$this->tokenProvider]]></code>
+      <code><![CDATA[$this->tokenProvider]]></code>
+      <code><![CDATA[$this->tokenProvider]]></code>
+      <code><![CDATA[private]]></code>
+    </UndefinedClass>
+  </file>
+  <file src="lib/Migration/Version14000Date20220330141647.php">
+    <DeprecatedMethod>
+      <code><![CDATA[getDatabasePlatform]]></code>
+    </DeprecatedMethod>
+  </file>
+  <file src="lib/Model/Poll.php">
+    <LessSpecificReturnStatement>
+      <code><![CDATA[[
+			'id' => $this->getId(),
+			// The room id is not needed on the API level but only internally for optimising database queries
+			// 'roomId' => $this->getRoomId(),
+			'question' => $this->getQuestion(),
+			'options' => json_decode($this->getOptions(), true, 512, JSON_THROW_ON_ERROR),
+			'actorType' => $this->getActorType(),
+			'actorId' => $this->getActorId(),
+			'actorDisplayName' => $this->getDisplayName(),
+			'status' => $this->getStatus(),
+			'resultMode' => $this->getResultMode(),
+			'maxVotes' => $this->getMaxVotes(),
+		]]]></code>
+    </LessSpecificReturnStatement>
+    <MoreSpecificReturnType>
+      <code><![CDATA[TalkPollDraft]]></code>
+    </MoreSpecificReturnType>
+  </file>
+  <file src="lib/Notification/Notifier.php">
+    <DeprecatedConstant>
+      <code><![CDATA[Room::OBJECT_TYPE_PHONE_LEGACY]]></code>
+    </DeprecatedConstant>
+    <InvalidPropertyAssignmentValue>
+      <code><![CDATA[$this->participants]]></code>
+      <code><![CDATA[$this->rooms]]></code>
+      <code><![CDATA[$this->rooms]]></code>
+    </InvalidPropertyAssignmentValue>
+  </file>
+  <file src="lib/PublicShare/TemplateLoader.php">
+    <UndefinedClass>
+      <code><![CDATA[BeforeTemplateRenderedEvent]]></code>
+    </UndefinedClass>
+  </file>
+  <file src="lib/PublicShareAuth/TemplateLoader.php">
+    <UndefinedClass>
+      <code><![CDATA[BeforeTemplateRenderedEvent]]></code>
+    </UndefinedClass>
+  </file>
+  <file src="lib/Service/AvatarService.php">
+    <DeprecatedConstant>
+      <code><![CDATA[Room::OBJECT_TYPE_PHONE_LEGACY]]></code>
+    </DeprecatedConstant>
+    <MissingDependency>
+      <code><![CDATA[\OCP\Image]]></code>
+      <code><![CDATA[\OCP\Image]]></code>
+    </MissingDependency>
+  </file>
+  <file src="lib/Service/RecordingService.php">
+    <LessSpecificReturnStatement>
+      <code><![CDATA[$recordingFolder]]></code>
+    </LessSpecificReturnStatement>
+    <MoreSpecificReturnType>
+      <code><![CDATA[Folder]]></code>
+    </MoreSpecificReturnType>
+    <UndefinedClass>
+      <code><![CDATA[NoUserException]]></code>
+      <code><![CDATA[NoUserException]]></code>
+      <code><![CDATA[NoUserException]]></code>
+      <code><![CDATA[NoUserException]]></code>
+    </UndefinedClass>
+  </file>
+  <file src="lib/Service/RoomService.php">
+    <DeprecatedConstant>
+      <code><![CDATA[Room::OBJECT_TYPE_PHONE_LEGACY]]></code>
+    </DeprecatedConstant>
+  </file>
+  <file src="lib/Share/Helper/FilesMetadataCache.php">
+    <DeprecatedMethod>
+      <code><![CDATA[getMetadata]]></code>
+    </DeprecatedMethod>
+  </file>
+  <file src="lib/Share/Listener.php">
+    <UndefinedClass>
+      <code><![CDATA[Filesystem]]></code>
+      <code><![CDATA[Filesystem]]></code>
+      <code><![CDATA[Filesystem]]></code>
+    </UndefinedClass>
+  </file>
+  <file src="lib/Share/RoomShareProvider.php">
+    <UndefinedClass>
+      <code><![CDATA[Cache]]></code>
+    </UndefinedClass>
+  </file>
+</files>
