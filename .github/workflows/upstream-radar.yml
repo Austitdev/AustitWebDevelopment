@@ -124,15 +124,29 @@ jobs:
             cat "$KONFLIKT"
             echo '```'
           } > report.md
+          # Vollstaendige Listen nur im Summary/Artifact kuerzen und
+          # KEINE riesigen Variablen ueber $GITHUB_ENV weiterreichen
+          # (sonst: 'Argument list too long' beim Starten des Jobs).
+          MAX=200
           {
-            echo "report<<EOF"
-            cat report.md
-            echo "EOF"
-          } >> "$GITHUB_ENV"
-
-      - name: Summary
-        if: steps.basis.outputs.neu != ''
-        run: cat report.md >> "$GITHUB_STEP_SUMMARY"
+            echo "## Upstream-Radar: $BASE -> $NEU"
+            echo ""
+            echo "### Risikofrei uebernehmbar"
+            echo ""
+            echo "\`$(grep -c . "$SICHER" || true)\` Dateien:"
+            echo '```'
+            head -$MAX "$SICHER"
+            [ "$(grep -c . "$SICHER" || true)" -gt "$MAX" ] && echo "... und weitere $(( $(grep -c . "$SICHER") - MAX )) Dateien (siehe Artifact)"
+            echo '```'
+            echo ""
+            echo "### Konfliktpotenzial - Handpruefung noetig"
+            echo ""
+            echo "\`$(grep -c . "$KONFLIKT" || true)\` Dateien:"
+            echo '```'
+            head -$MAX "$KONFLIKT"
+            [ "$(grep -c . "$KONFLIKT" || true)" -gt "$MAX" ] && echo "... und weitere $(( $(grep -c . "$KONFLIKT") - MAX )) Dateien (siehe Artifact)"
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Report als Artifact
         if: steps.basis.outputs.neu != ''
