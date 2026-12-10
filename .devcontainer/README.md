@@ -74,3 +74,13 @@ The Apache webserver is already configured to automatically try to connect to a 
 listening on port `9003`. To start the VSCode debugger process, use the delivered debug profile `Listen for XDebug`.
 After you started the VSCode debugger, just navigate to the appropriate Nextcloud URL to get your
 debug hits. 
+
+## austit Cloud Testsystem (Codespace "austit-test")
+
+Zum Durchtesten ohne eigenes System: GitHub → **Code** → **Codespaces** →
+**New with options** → Devcontainer-Konfiguration **„austit Cloud Testsystem"**
+auswählen → Codespace starten. Nach 2–3 Minuten öffnet sich Port 8080
+automatisch im Browser (Login `admin` / `admin`). Das Skript zieht das
+fertige Image aus dem GitHub Package (ghcr.io), als Fallback wird lokal
+gebaut. MariaDB + Collabora laufen mit. Stoppen/löschen nicht vergessen,
+sonst läuft die Zeit weiter (Details: `cat /tmp/austit-test.log`).
