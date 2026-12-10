@@ -1,4 +1,8 @@
 <?php
+
+// SPDX-FileCopyrightText: 2026 austit.de
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// 
 /**
  * austit Cloud - 429 page override
  * Based on Nextcloud core template, adds a direct way back to the login.

@@ -1,5 +1,8 @@
 <?php
 
+// SPDX-FileCopyrightText: 2026 austit.de
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// 
 // Zusatzkonfiguration nur fuer die lokale Dev-Instanz (wird als config/dev.config.php eingebunden).
 $CONFIG = [
 	'debug' => true,
