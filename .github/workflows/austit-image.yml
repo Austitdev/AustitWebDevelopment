@@ -1,0 +1,71 @@
+# SPDX-FileCopyrightText: 2026 austit.de
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Baut das Testsystem-Image (austit-dev/Dockerfile) und veroeffentlicht es
+# als GitHub Package in der GitHub Container Registry:
+#
+#   docker pull ghcr.io/austitdev/austit-cloud:test
+#
+# Ausfuehrung:
+#   - automatisch bei Aenderungen an austit-dev/, der Blocklist-Config oder
+#     den eigenen Apps unter custom_apps/
+#   - manuell: Actions -> "austit Docker Image" -> Run workflow
+#
+# Danach kann das Compose-File das Image direkt nutzen, statt es lokal zu
+# bauen (siehe Kommentar in docker-compose.test.yml).
+name: austit Docker Image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'austit-dev/**'
+      - 'custom_apps/**'
+      - '.dockerignore'
+      - '.github/workflows/austit-image.yml'
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository_owner }}/austit-cloud
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Docker Buildx einrichten
+        uses: docker/setup-buildx-action@v3
+
+      - name: Anmeldung an ghcr.io
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Metadaten (Tags)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=test
+            type=sha
+
+      - name: Image bauen und pushen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: austit-dev/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

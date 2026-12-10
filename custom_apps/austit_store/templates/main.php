@@ -9,7 +9,7 @@
 				<?php if ($_['isAdmin']): ?>
 					Deine Apps verwalten, für Nutzer und Gruppen freigeben oder neue Apps aus dem Nextcloud App Store hinzufügen.
 				<?php else: ?>
-					Wähle hier die Apps aus, die du nutzen möchtest. Was nicht freigegeben ist, kannst du nicht auswählen.
+					Apps, die für dich oder deine Gruppe freigegeben sind, stehen automatisch aktiv bereit. Optionale Apps kannst du hier für dich abschalten oder wieder aktivieren.
 				<?php endif; ?>
 			</p>
 		</div>
@@ -18,10 +18,23 @@
 	<p id="store-result" class="store-msg" hidden></p>
 
 	<section class="store-card" id="store-apps-card">
-		<h3><?php if ($_['isAdmin']): ?>Deine Apps<?php else: ?>Deine Apps<?php endif; ?></h3>
+		<div class="store-apps-kopf">
+			<h3>Deine Apps</h3>
+			<input type="search" id="store-app-suche" placeholder="App suchen …" />
+		</div>
+		<div id="store-kategorien" class="store-kategorien"></div>
 		<p id="store-apps-msg" class="store-hint">Apps werden geladen …</p>
 		<div id="store-app-grid" class="store-grid-cards"></div>
+		<p id="store-apps-leer" class="store-hint" hidden>Keine App gefunden. Versuche einen anderen Suchbegriff oder wähle „Alle“.</p>
 	</section>
+
+	<?php if (!$_['isAdmin']): ?>
+	<section class="store-card" id="store-install-card" hidden>
+		<h3>Apps hinzufügen</h3>
+		<p class="store-hint">Diese Apps kannst du selbst installieren – sie werden nur für dich bzw. deine Gruppen aktiviert, ohne alles andere zu ändern.</p>
+		<div id="store-install-grid" class="store-grid-cards"></div>
+	</section>
+	<?php endif; ?>
 
 	<?php if ($_['isAdmin']): ?>
 	<section class="store-card" id="store-upload-card">

@@ -11,7 +11,7 @@
 	'use strict';
 
 	var base = OC.generateUrl('/apps/austit_store');
-	var state = { apps: [], groups: [], isAdmin: false };
+	var state = { apps: [], groups: [], isAdmin: false, suche: '', kategorie: '', userInstallable: [], installable: [] };
 
 	function $(id) { return document.getElementById(id); }
 
@@ -160,6 +160,27 @@
 		if (!Array.isArray(app.freigabe)) {
 			row.appendChild(el('span', 'store-freigabe-keine', text('nicht freigegeben')));
 		}
+
+		var installChip = el('button', 'store-chip store-chip-install' + (state.userInstallable.indexOf(app.id) !== -1 ? ' store-chip-an' : ''), text('Selbst-Installation erlaubt'));
+		installChip.type = 'button';
+		installChip.addEventListener('click', function () {
+			var index = state.userInstallable.indexOf(app.id);
+			if (index === -1) {
+				state.userInstallable.push(app.id);
+			} else {
+				state.userInstallable.splice(index, 1);
+			}
+			api('PUT', '/api/config', { userInstallable: state.userInstallable }).then(function () {
+				message(index === -1
+					? 'Mitglieder dürfen „' + app.name + '“ jetzt selbst installieren.'
+					: 'Selbst-Installation für „' + app.name + '“ deaktiviert.', true);
+				renderApps();
+			}).catch(function (e) {
+				message(e.message, false);
+			});
+		});
+		row.appendChild(el('span', 'store-freigabe-titel', text('Selbst-Service')));
+		row.appendChild(installChip);
 		return row;
 	}
 
@@ -187,7 +208,22 @@
 		titelWrap.appendChild(el('span', 'store-app-version', text('Version ' + (app.version || '?'))));
 		kopf.appendChild(titelWrap);
 		kopf.appendChild(statusBadge(app));
+		if (app.core) {
+			var label = app.id.indexOf('austit') === 0 ? 'austit App' : 'Nextcloud';
+			kopf.appendChild(el('span', 'store-badge store-badge-kat', text(label)));
+		}
 		card.appendChild(kopf);
+
+		if (app.summary) {
+			card.appendChild(el('p', 'store-app-beschreibung', text(app.summary)));
+		}
+		if ((app.categories || []).length > 0) {
+			var cats = el('div', 'store-app-kategorien');
+			(app.categories || []).forEach(function (cat) {
+				cats.appendChild(el('span', 'store-badge store-badge-kat', text(cat)));
+			});
+			card.appendChild(cats);
+		}
 
 		if (state.isAdmin) {
 			card.appendChild(freigabeRow(app));
@@ -247,7 +283,9 @@
 				message(e.message, false);
 			});
 		});
-		actions.appendChild(removeBtn);
+		if (!app.core) {
+			actions.appendChild(removeBtn);
+		}
 		return actions;
 	}
 
@@ -263,8 +301,8 @@
 			var selected = toggle.checked;
 			api('PUT', '/api/selection', { appId: app.id, selected: selected }).then(function () {
 				message(selected
-					? '„' + app.name + '“ ist in deinem Store aktiviert.'
-					: '„' + app.name + '“ wurde in deinem Store abgewählt.', true);
+					? '„' + app.name + '“ ist für dich aktiviert.'
+					: '„' + app.name + '“ ist für dich deaktiviert.', true);
 			}).catch(function (e) {
 				toggle.checked = !selected;
 				message(e.message, false);
@@ -273,19 +311,61 @@
 		toggleWrap.appendChild(toggle);
 		toggleWrap.appendChild(el('span', 'store-schalter-bahn'));
 		toggleWrap.appendChild(el('span', 'store-schalter-text',
-			text(app.required ? 'immer aktiv (Standard-App)' : 'im Store aktivieren')));
+			text(app.required ? 'immer aktiv (Standard-App)' : (app.selected ? 'aktiviert' : 'deaktiviert'))));
 		row.appendChild(toggleWrap);
 		return row;
+	}
+
+	function appPasst(app) {
+		if (state.kategorie !== '' && (app.categories || []).indexOf(state.kategorie) === -1) {
+			return false;
+		}
+		if (state.suche !== '') {
+			var heuhaufen = ((app.name || '') + ' ' + (app.id || '') + ' ' + (app.summary || '')).toLowerCase();
+			return heuhaufen.indexOf(state.suche) !== -1;
+		}
+		return true;
+	}
+
+	function renderKategorien() {
+		var wrap = $('store-kategorien');
+		if (!wrap) { return; }
+		wrap.textContent = '';
+		var kategorien = [];
+		state.apps.forEach(function (app) {
+			(app.categories || []).forEach(function (cat) {
+				if (kategorien.indexOf(cat) === -1) { kategorien.push(cat); }
+			});
+		});
+		if (kategorien.length === 0) { return; }
+
+		function chip(label, wert) {
+			var c = el('button', 'store-chip store-kat-chip' + (state.kategorie === wert ? ' store-chip-an' : ''), text(label));
+			c.type = 'button';
+			c.addEventListener('click', function () {
+				state.kategorie = wert;
+				renderKategorien();
+				renderApps();
+			});
+			wrap.appendChild(c);
+		}
+
+		chip('Alle', '');
+		kategorien.sort().forEach(function (kat) {
+			chip(kat, kat);
+		});
 	}
 
 	function renderApps() {
 		var grid = $('store-app-grid');
 		grid.textContent = '';
+		var sichtbar = state.apps.filter(appPasst);
 		$('store-apps-msg').hidden = state.apps.length > 0;
 		if (state.apps.length === 0) {
 			$('store-apps-msg').textContent = 'Keine Apps vorhanden.';
 		}
-		state.apps.forEach(function (app) {
+		$('store-apps-leer').hidden = sichtbar.length > 0 || state.apps.length === 0;
+		sichtbar.forEach(function (app) {
 			grid.appendChild(appCard(app));
 		});
 	}
@@ -295,7 +375,11 @@
 			state.apps = data.apps || [];
 			state.groups = data.groups || [];
 			state.isAdmin = !!data.isAdmin;
+			state.userInstallable = data.userInstallable || [];
+			state.installable = data.installable || [];
+			renderKategorien();
 			renderApps();
+			renderInstallable();
 		}).catch(function (e) {
 			$('store-apps-msg').hidden = false;
 			$('store-apps-msg').textContent = e.message;
@@ -395,12 +479,58 @@
 		});
 	}
 
+	// ------------------------------------------- Selbst-Installation (Nutzer)
+
+	function renderInstallable() {
+		var section = $('store-install-card');
+		if (!section) { return; }
+		var grid = $('store-install-grid');
+		grid.textContent = '';
+		section.hidden = state.installable.length === 0;
+		state.installable.forEach(function (app) {
+			var card = el('article', 'store-app-kachel');
+			var kopf = el('div', 'store-app-kopf');
+			kopf.appendChild(iconNode(app));
+			var titelWrap = el('div', 'store-app-titelwrap');
+			titelWrap.appendChild(el('span', 'store-app-name', text(app.name)));
+			titelWrap.appendChild(el('span', 'store-app-version', text(app.version ? 'Version ' + app.version : '')));
+			kopf.appendChild(titelWrap);
+			card.appendChild(kopf);
+			if (app.summary) {
+				card.appendChild(el('p', 'store-app-beschreibung', text(app.summary)));
+			}
+			var actions = el('div', 'store-app-aktionen');
+			var btn = el('button', 'store-btn-primary', text('Installieren'));
+			btn.type = 'button';
+			btn.addEventListener('click', function () {
+				busy(btn, 'Installiere …');
+				api('POST', '/api/selfinstall', { appId: app.id }).then(function () {
+					message('„' + app.name + '“ ist jetzt für dich aktiviert.', true);
+					loadApps();
+				}).catch(function (e) {
+					unbusy(btn);
+					message(e.message, false);
+				});
+			});
+			actions.appendChild(btn);
+			card.appendChild(actions);
+			grid.appendChild(card);
+		});
+	}
+
 	// ---------------------------------------------------------------- Start
 
 	document.addEventListener('DOMContentLoaded', function () {
 		var uploadBtn = $('store-upload-btn');
 		if (uploadBtn) {
 			uploadBtn.addEventListener('click', eigeneAppHochladen);
+		}
+		var appSuche = $('store-app-suche');
+		if (appSuche) {
+			appSuche.addEventListener('input', function () {
+				state.suche = appSuche.value.trim().toLowerCase();
+				renderApps();
+			});
 		}
 		var searchBtn = $('store-nc-search-btn');
 		if (searchBtn) {

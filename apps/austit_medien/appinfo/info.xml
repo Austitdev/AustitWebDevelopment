@@ -12,6 +12,7 @@
 	<licence>agpl</licence>
 	<author>austit</author>
 	<namespace>AustitMedien</namespace>
+	<category>multimedia</category>
 	<category>tools</category>
 	<bugs>https://cloud.austit.de</bugs>
 	<dependencies>

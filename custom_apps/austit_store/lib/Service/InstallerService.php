@@ -143,22 +143,53 @@ class InstallerService {
 	 * @return array<int, array{id: string, name: string, version: string, enabled: bool}>
 	 */
 	public function listCustomApps(): array {
-		$customAppsDir = \OC::$SERVERROOT . '/custom_apps';
+		return $this->listAppsInDir(\OC::$SERVERROOT . '/custom_apps', false);
+	}
+
+	/**
+	 * Alle installierten Apps: eigene (custom_apps) und die vorinstallierten
+	 * Nextcloud-Apps (apps/). Letztere tragen core=true und koennen im Store
+	 * nicht entfernt werden - nur aktivieren/deaktivieren und freigeben.
+	 */
+	public function listAllApps(): array {
+		return [
+			...$this->listAppsInDir(\OC::$SERVERROOT . '/apps', true),
+			...$this->listCustomApps(),
+		];
+	}
+
+	/**
+	 * @return list<array{id: string, name: string, version: string, summary: string, categories: list<string>, enabled: bool, core: bool}>
+	 */
+	private function listAppsInDir(string $dir, bool $core): array {
 		$result = [];
-		if (!is_dir($customAppsDir)) {
+		if (!is_dir($dir)) {
 			return $result;
 		}
-		foreach (glob($customAppsDir . '/*/appinfo/info.xml') ?: [] as $infoPath) {
+		foreach (glob($dir . '/*/appinfo/info.xml') ?: [] as $infoPath) {
 			$info = @simplexml_load_file($infoPath);
 			if ($info === null || !isset($info->id)) {
 				continue;
+			}
+			$summary = trim((string)($info->summary ?? ''));
+			if ($summary === '') {
+				// Fallback: Anfang der Beschreibung
+				$desc = trim((string)($info->description ?? ''));
+				$summary = mb_substr($desc, 0, 160);
+			}
+			$categories = [];
+			foreach (($info->category ?? []) as $category) {
+				$categories[] = trim((string)$category);
 			}
 			$result[] = [
 					'id' => trim((string)$info->id),
 					'name' => trim((string)($info->name ?? $info->id)),
 					'version' => trim((string)($info->version ?? '')),
+					'summary' => $summary,
+					'categories' => array_values(array_unique(array_filter($categories))),
 					'enabled' => true,
-				];
+					'core' => $core,
+					];
 		}
 		return $result;
 	}

@@ -7,6 +7,7 @@ return [
 		['name' => 'page#index', 'url' => '/', 'verb' => 'GET'],
 		['name' => 'store#apps', 'url' => '/api/apps', 'verb' => 'GET'],
 		['name' => 'store#setSelection', 'url' => '/api/selection', 'verb' => 'PUT'],
+		['name' => 'store#selfInstall', 'url' => '/api/selfinstall', 'verb' => 'POST'],
 		['name' => 'store#enable', 'url' => '/api/enable', 'verb' => 'POST'],
 		['name' => 'store#disable', 'url' => '/api/disable', 'verb' => 'POST'],
 		['name' => 'store#remove', 'url' => '/api/remove', 'verb' => 'POST'],
