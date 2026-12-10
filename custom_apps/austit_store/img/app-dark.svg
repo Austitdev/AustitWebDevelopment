@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 austit.de
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
 	<rect x="3" y="3" width="8" height="8" rx="2.5" fill="#0080ff"/>
 	<rect x="13" y="3" width="8" height="8" rx="2.5" fill="#57b6ff"/>
