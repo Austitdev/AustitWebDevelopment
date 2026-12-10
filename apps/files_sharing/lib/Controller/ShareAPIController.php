@@ -1165,7 +1165,7 @@ class ShareAPIController extends OCSController {
 		$nodes = [];
 		while (true) {
 			$node = $node->getParent();
-			if ($node->getPath() === $basePath) {
+			if ($node->getId() < 0 || $node->getPath() === $basePath) {
 				break;
 			}
 			$nodes[] = $node;
@@ -1371,6 +1371,8 @@ class ShareAPIController extends OCSController {
 		} catch (HintException $e) {
 			$code = $e->getCode() === 0 ? 403 : $e->getCode();
 			throw new OCSException($e->getHint(), (int)$code);
+		} catch (ShareTokenException $e) {
+			throw new OCSBadRequestException($e->getMessage(), $e);
 		} catch (\Exception $e) {
 			$this->logger->error($e->getMessage(), ['exception' => $e]);
 			throw new OCSBadRequestException('Failed to update share.', $e);

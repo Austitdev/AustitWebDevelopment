@@ -8,16 +8,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 SPDX-License-Identifier: (MPL-2.0 OR Apache-2.0)
 SPDX-FileCopyrightText: xiemengxiong
 SPDX-FileCopyrightText: xiaokai <kexiaokai@gmail.com>
-SPDX-FileCopyrightText: webfansplz
 SPDX-FileCopyrightText: string_decoder developers
 SPDX-FileCopyrightText: rhysd <lin90162@yahoo.co.jp>
 SPDX-FileCopyrightText: readable-stream developers
-SPDX-FileCopyrightText: perfect-debounce developers
 SPDX-FileCopyrightText: p-queue developers
 SPDX-FileCopyrightText: omahlama
 SPDX-FileCopyrightText: inline-style-parser developers
 SPDX-FileCopyrightText: inherits developers
-SPDX-FileCopyrightText: hookable developers
 SPDX-FileCopyrightText: escape-html developers
 SPDX-FileCopyrightText: debounce developers
 SPDX-FileCopyrightText: atomiks
@@ -26,6 +23,7 @@ SPDX-FileCopyrightText: Tobias Koppers @sokra
 SPDX-FileCopyrightText: Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)
 SPDX-FileCopyrightText: Thorsten Lünborg
 SPDX-FileCopyrightText: T. Jameson Little <t.jameson.little@gmail.com>
+SPDX-FileCopyrightText: Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 SPDX-FileCopyrightText: Sindre Sorhus
 SPDX-FileCopyrightText: Rubén Norte <ruben.norte@softonic.com>
 SPDX-FileCopyrightText: Roman Shtylman <shtylman@gmail.com>
@@ -60,6 +58,7 @@ SPDX-FileCopyrightText: David Clark
 SPDX-FileCopyrightText: Christoph Wurst
 SPDX-FileCopyrightText: Borys Serebrov
 SPDX-FileCopyrightText: Austin Andrews
+SPDX-FileCopyrightText: Arnout Kazemier
 SPDX-FileCopyrightText: Antoni Andre <antoniandre.web@gmail.com>
 SPDX-FileCopyrightText: Anthony Fu <https://github.com/antfu>
 SPDX-FileCopyrightText: Anthony Fu <anthonyfu117@hotmail.com>
@@ -112,34 +111,22 @@ This file is generated from multiple sources. Included packages:
 	- version: 1.2.1
 	- license: GPL-3.0-or-later
 - @nextcloud/vue
-	- version: 9.9.0
+	- version: 9.14.1
 	- license: AGPL-3.0-or-later
-- @vue/devtools-api
-	- version: 8.1.5
-	- license: MIT
-- @vue/devtools-kit
-	- version: 8.1.5
-	- license: MIT
-- @vue/devtools-shared
-	- version: 8.1.5
+- @vueuse/core
+	- version: 15.0.0
 	- license: MIT
 - @vueuse/shared
-	- version: 14.4.0
-	- license: MIT
-- @vueuse/core
-	- version: 14.4.0
-	- license: MIT
-- perfect-debounce
-	- version: 2.1.0
+	- version: 15.0.0
 	- license: MIT
 - vue-router
-	- version: 5.2.0
+	- version: 5.4.0
 	- license: MIT
 - vue
-	- version: 3.5.41
+	- version: 3.5.45
 	- license: MIT
 - @nextcloud/dialogs
-	- version: 7.5.0
+	- version: 8.0.0
 	- license: AGPL-3.0-or-later
 - semver
 	- version: 7.7.2
@@ -147,11 +134,8 @@ This file is generated from multiple sources. Included packages:
 - @nextcloud/event-bus
 	- version: 3.3.3
 	- license: GPL-3.0-or-later
-- @nextcloud/sharing
-	- version: 0.4.0
-	- license: GPL-3.0-or-later
 - @nextcloud/files
-	- version: 4.1.0
+	- version: 4.1.1
 	- license: AGPL-3.0-or-later
 - @nextcloud/initial-state
 	- version: 3.0.0
@@ -172,16 +156,19 @@ This file is generated from multiple sources. Included packages:
 	- version: 1.0.0-beta.4
 	- license: GPL-3.0-or-later
 - @nextcloud/dialogs
-	- version: 6.4.2
+	- version: 6.4.3
 	- license: AGPL-3.0-or-later
 - @nextcloud/files
-	- version: 3.12.2
+	- version: 3.13.0
 	- license: AGPL-3.0-or-later
 - @nextcloud/sharing
 	- version: 0.4.0
 	- license: GPL-3.0-or-later
+- p-queue
+	- version: 10.0.0
+	- license: MIT
 - @nextcloud/upload
-	- version: 1.12.0
+	- version: 1.13.0
 	- license: AGPL-3.0-or-later
 - @nextcloud/vue-select
 	- version: 3.26.0
@@ -202,7 +189,7 @@ This file is generated from multiple sources. Included packages:
 	- version: 8.1.1
 	- license: MIT
 - @nextcloud/vue
-	- version: 8.41.0
+	- version: 8.42.0
 	- license: AGPL-3.0-or-later
 - @ungap/structured-clone
 	- version: 1.3.0
@@ -211,16 +198,16 @@ This file is generated from multiple sources. Included packages:
 	- version: 6.6.4
 	- license: MIT
 - @vue/reactivity
-	- version: 3.5.41
+	- version: 3.5.45
 	- license: MIT
 - @vue/shared
-	- version: 3.5.41
+	- version: 3.5.45
 	- license: MIT
 - @vue/runtime-core
-	- version: 3.5.41
+	- version: 3.5.45
 	- license: MIT
 - @vue/runtime-dom
-	- version: 3.5.41
+	- version: 3.5.45
 	- license: MIT
 - @vue/web-component-wrapper
 	- version: 1.3.0
@@ -243,9 +230,6 @@ This file is generated from multiple sources. Included packages:
 - base64-js
 	- version: 1.5.1
 	- license: MIT
-- birpc
-	- version: 2.9.0
-	- license: MIT
 - blurhash
 	- version: 2.0.5
 	- license: MIT
@@ -265,7 +249,7 @@ This file is generated from multiple sources. Included packages:
 	- version: 0.0.2
 	- license: BSD-3-Clause
 - css-loader
-	- version: 7.1.2
+	- version: 7.1.5
 	- license: MIT
 - date-format-parse
 	- version: 0.2.7
@@ -280,13 +264,16 @@ This file is generated from multiple sources. Included packages:
 	- version: 1.1.0
 	- license: MIT
 - dompurify
-	- version: 3.4.16
+	- version: 3.5.0
 	- license: (MPL-2.0 OR Apache-2.0)
 - emoji-mart-vue-fast
 	- version: 15.0.5
 	- license: BSD-3-Clause
 - escape-html
 	- version: 1.0.3
+	- license: MIT
+- eventemitter3
+	- version: 5.0.4
 	- license: MIT
 - events
 	- version: 3.3.0
@@ -298,7 +285,7 @@ This file is generated from multiple sources. Included packages:
 	- version: 1.0.0-beta.19
 	- license: MIT
 - focus-trap
-	- version: 8.2.2
+	- version: 8.2.6
 	- license: MIT
 - hast-to-hyperscript
 	- version: 10.0.3
@@ -308,9 +295,6 @@ This file is generated from multiple sources. Included packages:
 	- license: MIT
 - hast-util-whitespace
 	- version: 2.0.1
-	- license: MIT
-- hookable
-	- version: 5.5.3
 	- license: MIT
 - ieee754
 	- version: 1.2.1
@@ -415,13 +399,16 @@ This file is generated from multiple sources. Included packages:
 	- version: 6.0.3
 	- license: MIT
 - nostics
-	- version: 1.1.4
+	- version: 1.3.0
 	- license: MIT
 - p-cancelable
-	- version: 4.0.1
+	- version: 5.0.0
 	- license: MIT
 - p-queue
-	- version: 9.3.3
+	- version: 9.3.5
+	- license: MIT
+- p-timeout
+	- version: 7.0.1
 	- license: MIT
 - inherits
 	- version: 2.0.3
@@ -493,7 +480,7 @@ This file is generated from multiple sources. Included packages:
 	- version: 0.4.4
 	- license: MIT
 - tabbable
-	- version: 6.5.0
+	- version: 6.5.2
 	- license: MIT
 - toastify-js
 	- version: 1.12.0
@@ -523,7 +510,7 @@ This file is generated from multiple sources. Included packages:
 	- version: 4.0.0
 	- license: MIT
 - unist-util-visit-parents
-	- version: 6.0.2
+	- version: 6.1.0
 	- license: MIT
 - unist-util-visit
 	- version: 5.1.0
@@ -562,7 +549,7 @@ This file is generated from multiple sources. Included packages:
 	- version: 5.11.0
 	- license: MIT
 - webpack
-	- version: 5.111.1
+	- version: 5.113.0
 	- license: MIT
 - base64-js
 	- version: 1.5.1

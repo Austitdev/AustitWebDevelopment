@@ -168,9 +168,7 @@ class ChatController {
 			],
 		);
 
-		// Without a new message the offset is unverified, last_message holds the host's newest id
-		if ($lookIntoFuture && $setReadMarker
-			&& ($proxy->getHeader('X-Chat-Last-Given') || $lastKnownMessageId <= $room->getLastMessageId())) {
+		if ($lookIntoFuture && $setReadMarker) {
 			$this->participantService->updateUnreadInfoForProxyParticipant($participant,
 				0,
 				false,

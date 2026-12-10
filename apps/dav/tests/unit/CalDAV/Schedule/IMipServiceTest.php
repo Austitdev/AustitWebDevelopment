@@ -22,11 +22,14 @@ use OCP\IUserManager;
 use OCP\L10N\IFactory;
 use OCP\Mail\IEMailTemplate;
 use OCP\Security\ISecureRandom;
+use OCP\Server;
 use PHPUnit\Framework\MockObject\MockObject;
 use Sabre\VObject\Component\VCalendar;
+use Sabre\VObject\ITip\Message;
 use Sabre\VObject\Property\ICalendar\DateTime;
 use Test\TestCase;
 
+#[\PHPUnit\Framework\Attributes\Group(name: 'DB')]
 class IMipServiceTest extends TestCase {
 	private URLGenerator&MockObject $urlGenerator;
 	private IUserConfig&MockObject $userConfig;
@@ -347,6 +350,78 @@ class IMipServiceTest extends TestCase {
 		$actual = $this->service->buildBodyData($vCalendarNew->VEVENT[0], $vCalendarOld->VEVENT[0]);
 		// test output
 		$this->assertEquals($expected, $actual);
+	}
+
+	public static function dataBuildBodyDataUpdateUnchangedLocation(): array {
+		return [
+			'plain text' => ['Room & Hall', 'Room &amp; Hall'],
+			'url' => ['https://example.com/room?a=1&b=2', '<a href="https://example.com/room?a=1&amp;b=2">https://example.com/room?a=1&amp;b=2</a>'],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('dataBuildBodyDataUpdateUnchangedLocation')]
+	public function testBuildBodyDataUpdateUnchangedLocation(string $location, string $expectedLocationHtml): void {
+		$this->l10n->method('l')->willReturn('');
+		$this->l10n->method('n')->willReturn('');
+		$this->timeFactory->method('getDateTime')->willReturn(new \DateTime('20240630T000000'));
+
+		$vCalendarNew = clone $this->vCalendar1a;
+		$vCalendarNew->VEVENT[0]->add('LOCATION', $location);
+		$vCalendarOld = clone $vCalendarNew;
+
+		$actual = $this->service->buildBodyData($vCalendarNew->VEVENT[0], $vCalendarOld->VEVENT[0]);
+
+		$this->assertSame($expectedLocationHtml, $actual['meeting_location_html']);
+	}
+
+	public static function dataBuildBodyDataUpdateChangedLocation(): array {
+		return [
+			'url to url' => [
+				'https://example.com/old',
+				'https://example.com/new',
+				'<span style="text-decoration: line-through"><a href="https://example.com/old">https://example.com/old</a></span><br /><a href="https://example.com/new">https://example.com/new</a>',
+			],
+			'text to url' => [
+				'Room & Hall',
+				'https://example.com/new',
+				'<span style="text-decoration: line-through">Room &amp; Hall</span><br /><a href="https://example.com/new">https://example.com/new</a>',
+			],
+			'url to text' => [
+				'https://example.com/old',
+				'Room & Hall',
+				'<span style="text-decoration: line-through"><a href="https://example.com/old">https://example.com/old</a></span><br />Room &amp; Hall',
+			],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('dataBuildBodyDataUpdateChangedLocation')]
+	public function testBuildBodyDataUpdateChangedLocation(string $oldLocation, string $newLocation, string $expectedLocationHtml): void {
+		$this->l10n->method('l')->willReturn('');
+		$this->l10n->method('n')->willReturn('');
+		$this->timeFactory->method('getDateTime')->willReturn(new \DateTime('20240630T000000'));
+
+		$vCalendarNew = clone $this->vCalendar1a;
+		$vCalendarNew->VEVENT[0]->add('LOCATION', $newLocation);
+		$vCalendarOld = clone $this->vCalendar1a;
+		$vCalendarOld->VEVENT[0]->add('LOCATION', $oldLocation);
+
+		$actual = $this->service->buildBodyData($vCalendarNew->VEVENT[0], $vCalendarOld->VEVENT[0]);
+
+		$this->assertSame($expectedLocationHtml, $actual['meeting_location_html']);
+	}
+
+	public function testBuildBodyDataUpdateUnchangedTitleWithSpecialChars(): void {
+		$this->l10n->method('l')->willReturn('');
+		$this->l10n->method('n')->willReturn('');
+		$this->timeFactory->method('getDateTime')->willReturn(new \DateTime('20240630T000000'));
+
+		$vCalendarNew = clone $this->vCalendar1a;
+		$vCalendarNew->VEVENT[0]->SUMMARY->setValue('Lunch & Learn');
+		$vCalendarOld = clone $vCalendarNew;
+
+		$actual = $this->service->buildBodyData($vCalendarNew->VEVENT[0], $vCalendarOld->VEVENT[0]);
+
+		$this->assertSame('Lunch &amp; Learn', $actual['meeting_title_html']);
 	}
 
 	public function testBuildBodyDataUpdatedEscapesStrings(): void {
@@ -2571,5 +2646,202 @@ class IMipServiceTest extends TestCase {
 		$this->assertSame(htmlspecialchars($data['meeting_url']), $actualHtmlValues[3]);
 		$this->assertSame(htmlspecialchars($data['meeting_occurring']), $actualHtmlValues[4]);
 		$this->assertSame(htmlspecialchars($data['meeting_description']), $actualHtmlValues[5]);
+	}
+
+	/**
+	 * instanceKey() is what IMipPlugin::schedule() uses to pair a new
+	 * instance with its old counterpart - two unrelated events that happen
+	 * to share a RECURRENCE-ID (or lack one) must never produce the same
+	 * key just because their UID differs.
+	 */
+	public function testInstanceKeyNeverMatchesAcrossDifferentUids(): void {
+		$vCalendarOld = new VCalendar();
+		$vEventOld = $vCalendarOld->add('VEVENT', ['UID' => 'uid-old']);
+
+		$vCalendarNew = new VCalendar();
+		$vEventNew = $vCalendarNew->add('VEVENT', ['UID' => 'uid-new']);
+
+		$this->assertNotSame($this->service->instanceKey($vEventOld), $this->service->instanceKey($vEventNew));
+	}
+
+	/**
+	 * A recurring event's master and one of its overrides share a UID but
+	 * differ by RECURRENCE-ID - schedule()'s pairing relies on instanceKey()
+	 * telling them apart, and on it matching the same instance's old and
+	 * new version to each other.
+	 */
+	public function testInstanceKeyDistinguishesMasterFromOverrideButMatchesAcrossVersions(): void {
+		$recurrenceId = new \DateTime('2016-01-02 00:00:00');
+
+		$vCalendarOld = new VCalendar();
+		$oldMaster = $vCalendarOld->add('VEVENT', ['UID' => 'uid-1234']);
+		$oldOverride = $vCalendarOld->add('VEVENT', ['UID' => 'uid-1234', 'RECURRENCE-ID' => $recurrenceId]);
+
+		$vCalendarNew = new VCalendar();
+		$newMaster = $vCalendarNew->add('VEVENT', ['UID' => 'uid-1234', 'SEQUENCE' => 3]);
+		$newOverride = $vCalendarNew->add('VEVENT', ['UID' => 'uid-1234', 'RECURRENCE-ID' => $recurrenceId, 'SEQUENCE' => 2]);
+
+		$this->assertNotSame($this->service->instanceKey($oldMaster), $this->service->instanceKey($oldOverride));
+		$this->assertSame($this->service->instanceKey($oldMaster), $this->service->instanceKey($newMaster));
+		$this->assertSame($this->service->instanceKey($oldOverride), $this->service->instanceKey($newOverride));
+	}
+
+	// First test to certify fix for issue nextcloud/server#41084
+	public function testDiffInstanceSequenceNumberIncrementDetectedForFirstModificationToEventWithoutZeroInit(): void {
+		$vEventOld = (new VCalendar())->add('VEVENT', [
+			'UID' => 'uid-1234',
+			// 'SEQUENCE' => 0,			// sequence number may not be set to zero during event creation and instead fully omitted
+			'SUMMARY' => 'Fellowship meeting',
+		]);
+
+		$vEventNew = (new VCalendar())->add('VEVENT', [
+			'UID' => 'uid-1234',
+			'SEQUENCE' => 1,
+			'SUMMARY' => 'Fellowship meeting',
+		]);
+
+		$this->assertContains('SEQUENCE', $this->service->diffInstance($vEventNew, $vEventOld));
+	}
+
+	// Second test to certify fix for issue nextcloud/server#41084
+	public function testDiffInstanceSequenceNumberIncrementDetectedForFirstModificationToEventWithZeroInit(): void {
+		$vEventOld = (new VCalendar())->add('VEVENT', [
+			'UID' => 'uid-1234',
+			'SEQUENCE' => 0,
+			'SUMMARY' => 'Fellowship meeting',
+		]);
+
+		$vEventNew = (new VCalendar())->add('VEVENT', [
+			'UID' => 'uid-1234',
+			'SEQUENCE' => 1,
+			'SUMMARY' => 'Fellowship meeting',
+		]);
+
+		$this->assertContains('SEQUENCE', $this->service->diffInstance($vEventNew, $vEventOld));
+	}
+
+	/**
+	 * RDATE/EXDATE decide which occurrences of a recurring master exist, so
+	 * adding an extra occurrence or excluding one must register as a change
+	 * even when RRULE/SEQUENCE/LAST-MODIFIED are untouched - matching iTip's
+	 * own significantChangeProperties list.
+	 */
+	public function testDiffInstanceDetectsRdateAndExdateChanges(): void {
+		$vEventOld = (new VCalendar())->add('VEVENT', [
+			'UID' => 'uid-1234',
+			'RRULE' => 'FREQ=DAILY;INTERVAL=1;UNTIL=20160201T000000Z',
+			'EXDATE' => new \DateTime('2016-01-05 00:00:00'),
+		]);
+
+		$vEventNewRdate = (new VCalendar())->add('VEVENT', [
+			'UID' => 'uid-1234',
+			'RRULE' => 'FREQ=DAILY;INTERVAL=1;UNTIL=20160201T000000Z',
+			'EXDATE' => new \DateTime('2016-01-05 00:00:00'),
+			'RDATE' => new \DateTime('2016-03-01 00:00:00'),
+		]);
+		$this->assertContains('RDATE', $this->service->diffInstance($vEventNewRdate, $vEventOld));
+
+		$vEventNewExdate = (new VCalendar())->add('VEVENT', [
+			'UID' => 'uid-1234',
+			'RRULE' => 'FREQ=DAILY;INTERVAL=1;UNTIL=20160201T000000Z',
+			'EXDATE' => new \DateTime('2016-01-06 00:00:00'),
+		]);
+		$this->assertContains('EXDATE', $this->service->diffInstance($vEventNewExdate, $vEventOld));
+	}
+
+	/**
+	 * eventInstances() is what IMipPlugin::schedule() relies on to extract
+	 * the VEVENT(s) from an iTip message and from the stored old calendar:
+	 * it must return only the VEVENT components, in document order,
+	 * ignoring sibling components like VTIMEZONE.
+	 */
+	public function testEventInstancesReturnsOnlyVeventComponentsInOrder(): void {
+		$vCalendar = new VCalendar();
+		$vCalendar->add('VTIMEZONE', ['TZID' => 'America/Toronto']);
+		$vEvent1 = $vCalendar->add('VEVENT', ['UID' => 'uid-1234']);
+		$vEvent2 = $vCalendar->add('VEVENT', [
+			'UID' => 'uid-1234',
+			'RECURRENCE-ID' => new \DateTime('2016-01-02 00:00:00'),
+		]);
+
+		$this->assertSame([$vEvent1, $vEvent2], $this->service->eventInstances($vCalendar));
+	}
+
+	public static function deleteInvitationTokensProvider(): array {
+		return [
+			'series cancelled' => [false, ['other-attendee', 'other-organizer', 'other-uid']],
+			'occurrence cancelled' => [true, ['series', 'other-occurrence', 'other-attendee', 'other-organizer', 'other-uid']],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider(methodName: 'deleteInvitationTokensProvider')]
+	public function testDeleteInvitationTokens(bool $occurrenceOnly, array $expectedRemaining): void {
+		$db = Server::get(IDBConnection::class);
+		$l10nFactory = $this->createMock(IFactory::class);
+		$l10nFactory->method('get')->willReturn($this->l10n);
+		$service = new IMipService(
+			$this->urlGenerator,
+			$db,
+			$this->random,
+			$l10nFactory,
+			$this->timeFactory,
+			$this->userManager,
+			$this->userConfig,
+			$this->appConfig,
+		);
+		$uid = 'imip-service-test-' . $this->getUniqueID();
+		$organizer = 'mailto:organizer@testing.com';
+		$attendee = 'mailto:attendee1@testing.com';
+
+		$vCalendar = new VCalendar();
+		$series = $vCalendar->add('VEVENT', ['UID' => $uid, 'DTSTART' => '20240701T080000Z', 'RRULE' => 'FREQ=DAILY']);
+		$occurrence = $vCalendar->add('VEVENT', ['UID' => $uid, 'DTSTART' => '20240702T090000Z', 'RECURRENCE-ID' => '20240702T080000Z']);
+		$otherOccurrence = $vCalendar->add('VEVENT', ['UID' => $uid, 'DTSTART' => '20240703T090000Z', 'RECURRENCE-ID' => '20240703T080000Z']);
+		$otherEvent = (new VCalendar())->add('VEVENT', ['UID' => $uid . '-other', 'DTSTART' => '20240701T080000Z']);
+
+		$tokens = ['series', 'occurrence', 'other-occurrence', 'other-attendee', 'other-organizer', 'other-uid'];
+		$this->random->method('generate')->willReturnOnConsecutiveCalls(...array_map(fn (string $token) => $uid . $token, $tokens));
+		$invitations = [
+			[$organizer, $attendee, $series],
+			[$organizer, $attendee, $occurrence],
+			[$organizer, $attendee, $otherOccurrence],
+			[$organizer, 'mailto:attendee2@testing.com', $series],
+			['mailto:organizer2@testing.com', $attendee, $series],
+			[$organizer, $attendee, $otherEvent],
+		];
+		foreach ($invitations as [$sender, $recipient, $vEvent]) {
+			$message = new Message();
+			$message->sender = $sender;
+			$message->recipient = $recipient;
+			$message->sequence = 1;
+			$service->createInvitationToken($message, $vEvent, 2000000000);
+		}
+
+		$cancel = new Message();
+		$cancel->method = 'CANCEL';
+		$cancel->uid = $uid;
+		$cancel->sender = $organizer;
+		$cancel->recipient = $attendee;
+		$cancel->message = new VCalendar();
+		if (!$occurrenceOnly) {
+			$cancel->message->add(clone $series);
+		}
+		$cancel->message->add(clone $occurrence);
+		$service->deleteInvitationTokens($cancel);
+
+		$query = $db->getQueryBuilder();
+		$query->select('token')
+			->from('calendar_invitations')
+			->where($query->expr()->like('token', $query->createNamedParameter($db->escapeLikeParameter($uid) . '%')));
+		$remaining = array_map(fn (string $token) => substr($token, strlen($uid)), $query->executeQuery()->fetchFirstColumn());
+
+		$query = $db->getQueryBuilder();
+		$query->delete('calendar_invitations')
+			->where($query->expr()->like('token', $query->createNamedParameter($db->escapeLikeParameter($uid) . '%')))
+			->executeStatement();
+
+		sort($remaining);
+		sort($expectedRemaining);
+		$this->assertSame($expectedRemaining, $remaining);
 	}
 }

@@ -13,14 +13,15 @@
     "Sharing %1$s failed, could not find %2$s, maybe the server is currently unreachable or uses a self-signed certificate." : "Не удалось предоставить доступ к «%1$s»: %2$s не найден. Возможно, сервер недоступен или использует самоподписанный сертификат.",
     "Could not find share" : "Не удалось найти общий ресурс",
     "Federated sharing" : "Межсерверный общий доступ",
-    "You received {share} as a remote share from {user} (on behalf of {behalf})" : "Вы получили от {user} удалённый общий ресурс {share} (от имени {behalf})",
-    "You received {share} as a remote share from {user}" : "Вы получили от {user} удалённый общий ресурс {share}",
+    "You received {share} as a remote share from {user} (on behalf of {behalf})" : "Вы получили удалённый общий ресурс {share}. Отправитель: {user} (от имени: {behalf})",
+    "You received {share} as a remote share from {user}" : "Вы получили удалённый общий ресурс {share}. Отправитель: {user}",
     "Accept" : "Принять",
     "Decline" : "Отклонить",
     "Federated Cloud Sharing" : "Межсерверный общий доступ",
     "Sharing" : "Общий доступ",
     "Federated file sharing" : "Межсерверный общий доступ к файлам",
-    "Provide federated file sharing across servers" : "Межсерверный общий доступ к файлам",
+    "Enables federated file sharing across compatible servers" : "Общий доступ к файлам между совместимыми серверами",
+    "Provides federated file and folder sharing across compatible servers, including remote share invitations and notifications." : "Межсерверный общий доступ к файлам и папкам: приглашения к общим ресурсам с других совместимых серверов и уведомления о них.",
     "Confirm data upload to lookup server" : "Подтвердите отправку данных на поисковый сервер",
     "When enabled, all account properties (e.g. email address) with scope visibility set to \"published\", will be automatically synced and transmitted to an external system and made available in a public, global address book." : "Если включить, все свойства учётной записи с видимостью «опубликовано» (например, адрес эл. почты) будут автоматически передаваться во внешнюю систему и станут доступны в общедоступной глобальной адресной книге.",
     "Enable data upload" : "Включить отправку данных",
@@ -65,7 +66,6 @@
     "Do you want to add the remote share {name} from {owner}@{remote}?" : "Добавить общий ресурс {name} пользователя {owner}@{remote}?",
     "Remote share password" : "Пароль общего ресурса другого сервера",
     "Incoming share could not be processed" : "Не удалось обработать входящий общий ресурс",
-    "X (formerly Twitter)" : "X (ранее Твиттер)",
-    "formerly Twitter" : "ранее Твиттер"
+    "Provide federated file sharing across servers" : "Межсерверный общий доступ к файлам"
 },"pluralForm" :"nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);"
 }

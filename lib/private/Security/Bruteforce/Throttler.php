@@ -13,7 +13,9 @@ use OC\Security\Bruteforce\Backend\IBackend;
 use OC\Security\Ip\BruteforceAllowList;
 use OC\Security\Normalizer\IpAddress;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IConfig;
+use OCP\Log\Audit\CriticalActionPerformedEvent;
 use OCP\Security\Bruteforce\IThrottler;
 use OCP\Security\Bruteforce\MaxDelayReached;
 use Psr\Log\LoggerInterface;
@@ -32,15 +34,13 @@ use Psr\Log\LoggerInterface;
  * @package OC\Security\Bruteforce
  */
 class Throttler implements IThrottler {
-	/** @var bool[] */
-	private array $hasAttemptsDeleted = [];
-
 	public function __construct(
 		private ITimeFactory $timeFactory,
 		private LoggerInterface $logger,
 		private IConfig $config,
 		private IBackend $backend,
 		private BruteforceAllowList $allowList,
+		private IEventDispatcher $dispatcher,
 	) {
 	}
 
@@ -58,6 +58,12 @@ class Throttler implements IThrottler {
 
 		$ipAddress = new IpAddress($ip);
 		if ($this->isBypassListed((string)$ipAddress)) {
+			$this->dispatcher->dispatchTyped(
+				new CriticalActionPerformedEvent(
+					'Bruteforce attempt from "{ip}" detected for action "{action}" not throttled due to allow-list.',
+					['ip' => $ip, 'action' => $action],
+				)
+			);
 			return;
 		}
 
@@ -109,7 +115,7 @@ class Throttler implements IThrottler {
 			$maxAgeHours = 48;
 		}
 
-		if ($ip === '' || isset($this->hasAttemptsDeleted[$action])) {
+		if ($ip === '') {
 			return 0;
 		}
 
@@ -177,8 +183,6 @@ class Throttler implements IThrottler {
 			$action,
 			$metadata,
 		);
-
-		$this->hasAttemptsDeleted[$action] = true;
 	}
 
 	/**

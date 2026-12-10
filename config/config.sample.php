@@ -376,6 +376,19 @@ $CONFIG = [
 	'davstorage.request_timeout' => 30,
 
 	/**
+	 * Allow WebDAV based storages to connect to servers with local addresses
+	 * (e.g., a NAS on the local network). This applies to WebDAV and Nextcloud
+	 * external storages and to the file access of federated shares, without
+	 * allowing local addresses globally as ``allow_local_remote_servers`` does.
+	 *
+	 * Users who can create personal external storages can then make the server
+	 * send requests to hosts on the local network.
+	 *
+	 * Defaults to ``false``
+	 */
+	'davstorage_allow_local_address' => false,
+
+	/**
 	 * The timeout in seconds for synchronizing address books, e.g., federated system address books (as run by ``occ federation:sync-addressbooks``).
 	 *
 	 * Defaults to ``30`` seconds
@@ -2559,6 +2572,22 @@ $CONFIG = [
 	 * Defaults to ``false``
 	 */
 	'localstorage.unlink_on_truncate' => false,
+
+	/**
+	 * Amount of physical disk space (in bytes) to keep available on the data
+	 * directory's filesystem. The free space reported for local storage is
+	 * reduced by this margin, so uploads are rejected before the disk is
+	 * actually full. This prevents users (in particular those with unlimited
+	 * quota) from filling up all available space, which would starve the
+	 * database, temporary files and logs and can render the instance
+	 * unrecoverable.
+	 *
+	 * Set this to a value large enough to keep the instance operational, or
+	 * to ``0`` to report the free space as-is.
+	 *
+	 * Defaults to 100 MiB
+	 */
+	'localstorage.min_free_space' => 100 * 1024 * 1024,
 
 	/**
 	 * Include external storage mounts in quota calculations.

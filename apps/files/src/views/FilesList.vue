@@ -90,6 +90,7 @@
 		<FilesListVirtual
 			v-else
 			ref="filesListVirtual"
+			:navigating="navigating"
 			:current-folder="currentFolder"
 			:current-view="currentView"
 			:nodes="dirContentsSorted"
@@ -138,8 +139,7 @@
 							:destination="currentFolder"
 							:forbidden-characters="forbiddenCharacters"
 							multiple
-							@failed="onUploadFail"
-							@uploaded="onUpload" />
+							@failed="onUploadFail" />
 						<NcButton v-else :to="toPreviousDir" variant="primary">
 							{{ t('files', 'Go back') }}
 						</NcButton>
@@ -165,7 +165,7 @@ import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { Permission, sortNodes } from '@nextcloud/files'
 import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
-import { dirname, join } from '@nextcloud/paths'
+import { basename, dirname, join } from '@nextcloud/paths'
 import { ShareType } from '@nextcloud/sharing'
 import { UploadPicker, UploadStatus } from '@nextcloud/upload'
 import { useThrottleFn } from '@vueuse/core'
@@ -191,6 +191,7 @@ import { useEnabledFileListActions } from '../composables/useFileListActions.ts'
 import { useFileListWidth } from '../composables/useFileListWidth.ts'
 import { useRouteParameters } from '../composables/useRouteParameters.ts'
 import filesSortingMixin from '../mixins/filesSorting.ts'
+import { fetchNode } from '../services/WebdavClient.ts'
 import { useActiveStore } from '../store/active.ts'
 import { useFilesStore } from '../store/files.ts'
 import { useFiltersStore } from '../store/filters.ts'
@@ -311,6 +312,7 @@ export default defineComponent({
 
 			loading: true,
 			loadingAction: null as string | null,
+			navigating: false,
 			error: null as string | null,
 			controller: new AbortController(),
 			promise: null as Promise<ContentsWithRoot> | null,
@@ -476,6 +478,7 @@ export default defineComponent({
 			}
 
 			logger.debug('View changed', { newView, oldView })
+			this.navigating = true
 			this.selectionStore.reset()
 			this.fetchContent()
 		},
@@ -608,6 +611,7 @@ export default defineComponent({
 				this.error = humanizeWebDAVError(error)
 			} finally {
 				this.loading = false
+				this.navigating = false
 			}
 		},
 
@@ -621,11 +625,27 @@ export default defineComponent({
 			// Navigating to a different folder will refresh it anyway
 			const needsRefresh = dirname(upload.source) === this.currentFolder!.source
 
-			// TODO: fetch uploaded files data only
-			// Use parseInt(upload.response?.headers?.['oc-fileid']) to get the fileid
 			if (needsRefresh) {
-				// fetchContent will cancel the previous ongoing promise
+				this.fetchUploadedNode(upload)
+			}
+		},
+
+		/**
+		 * Fetch the uploaded node and add it to the current folder
+		 *
+		 * @param upload - The finished upload
+		 */
+		async fetchUploadedNode(upload: Upload) {
+			if (upload.source.endsWith('/') || (this.currentFolder!.permissions & Permission.READ) === 0) {
 				this.fetchContent()
+				return
+			}
+
+			try {
+				const node = await fetchNode(join(this.currentFolder!.path, basename(upload.source)))
+				emit('files:node:created', node)
+			} catch (error) {
+				logger.error('Could not fetch uploaded node', { error, upload })
 			}
 		},
 

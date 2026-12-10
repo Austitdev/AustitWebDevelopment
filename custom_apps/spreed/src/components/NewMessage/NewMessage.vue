@@ -311,7 +311,7 @@
 				<NcButton
 					v-else
 					:disabled="disabled"
-					variant="secondary"
+					variant="tertiary"
 					type="submit"
 					:title="sendMessageLabel"
 					:aria-label="sendMessageLabel"

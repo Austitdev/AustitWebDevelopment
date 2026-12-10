@@ -271,16 +271,14 @@ class AvatarManagerTest extends \Test\TestCase {
 	}
 
 	public function testGetAvatarInvalidUser(): void {
-		$this->expectException(\Exception::class);
-		$this->expectExceptionMessage('user does not exist');
-
 		$this->userManager
 			->expects($this->once())
 			->method('get')
 			->with('invalidUser')
 			->willReturn(null);
 
-		$this->avatarManager->getAvatar('invalidUser');
+		$avatar = $this->avatarManager->getAvatar('invalidUser');
+		$this->assertInstanceOf(\OC\Avatar\GuestAvatar::class, $avatar);
 	}
 
 	public function testGetAvatarForRemoteUser(): void {
@@ -290,6 +288,9 @@ class AvatarManagerTest extends \Test\TestCase {
 			->expects($this->once())
 			->method('get')
 			->willReturn(null);
+		$this->userSession
+			->method('getUser')
+			->willReturn($this->createMock(IUser::class));
 
 		$resolvedCloudId = $this->createMock(ICloudId::class);
 		$resolvedCloudId->method('getUser')->willReturn('user');
@@ -316,21 +317,22 @@ class AvatarManagerTest extends \Test\TestCase {
 		$this->assertSame('user@remote.example.com', $avatar->getDisplayName());
 	}
 
-	public function testGetAvatarThrowsForUnknownUserThatIsNotACloudId(): void {
+	public function testGetAvatarForRemoteUserWithoutSession(): void {
 		$this->expectException(\Exception::class);
 		$this->expectExceptionMessage('user does not exist');
 
 		$this->userManager
-			->expects($this->once())
 			->method('get')
-			->with('invalidUser')
 			->willReturn(null);
-
-		$this->cloudIdManager->expects($this->once())
+		$this->userSession
+			->method('getUser')
+			->willReturn(null);
+		$this->cloudIdManager
 			->method('isValidCloudId')
-			->with('invalidUser')
-			->willReturn(false);
+			->willReturn(true);
+		$this->appData->expects($this->never())->method('getFolder');
+		$this->appData->expects($this->never())->method('newFolder');
 
-		$this->avatarManager->getAvatar('invalidUser');
+		$this->avatarManager->getAvatar('user@https://remote.example.com');
 	}
 }

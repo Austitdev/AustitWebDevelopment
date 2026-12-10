@@ -52,9 +52,7 @@ class StandaloneTest {
 			CSPObserver = new ReportingObserver(
 				([report]) => {
 					CSPViolation = {
-						type: report.type,
-						url: report.url,
-						body: report.body,
+						...report.toJSON(),
 						message: 'CSP violation while connecting to WebSocket. Page reload is required',
 					}
 				},

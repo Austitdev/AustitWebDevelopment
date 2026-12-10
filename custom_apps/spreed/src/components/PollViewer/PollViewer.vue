@@ -368,12 +368,7 @@ export default {
 
 		poll: {
 			immediate: true,
-			handler(value, oldValue) {
-				if (value && oldValue && value.id === oldValue.id && value.status === oldValue.status
-					&& value.votedSelf?.toString() === oldValue.votedSelf?.toString()) {
-					return
-				}
-
+			handler(value) {
 				if (!value) {
 					this.modalPage = ''
 				} else if (this.isPollClosed || (this.isPollPublic && this.selfHasVoted)) {
