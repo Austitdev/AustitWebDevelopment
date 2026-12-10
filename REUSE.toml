@@ -366,3 +366,11 @@ path = ["apps/austit_notebook/package.json", "apps/austit_notebook/package-lock.
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 austit.de"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# Generierte Dateien der Notizbuch-App (vite build) - Header werden beim
+# jedes Build ueberschrieben, Copyright/Lizenz gelten hier:
+[[annotations]]
+path = ["apps/austit_notebook/js/notebook.mjs", "apps/austit_notebook/css/notebook.css", "apps/austit_notebook/js/notebook.mjs.map"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 austit.de"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
