@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 austit.de
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 
+
 # Testsystem der austit Cloud: baut das Image aus dem Repo (Dockerfile im
 # gleichen Ordner) und startet Instanz, PostgreSQL, Collabora (Office) und Cron -
 # produktionsnah wie auf dem VPS. Admin-Zugang und Daten liegen in Volumes.
