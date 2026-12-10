@@ -52,8 +52,8 @@ jobs:
           BASE_TAG="v${NC_VERSION}"
           NEU="$(printf '%s\n' $(git tag --list 'v35*') \
             | grep -v -E 'rc|beta|alpha|dev|GIT' \
-            | sort -V | awk -v base="$BASE_TAG" 'index($0, base) != 1' \
-            | sort -V | tail -1 || true)"
+            | sort -Vu | awk -v base="$BASE_TAG" 'gefunden {print; exit} $0 == base {gefunden=1}' \
+            | tail -1 || true)"
           if [ -z "$NEU" ] || [ "$NEU" = "$BASE_TAG" ]; then
             echo "Auf $BASE_TAG ist keine neuere stabile Upstream-Version vorhanden - nichts zu tun."
             echo "neu=" >> "$GITHUB_OUTPUT"
@@ -144,8 +144,8 @@ jobs:
           SPREED_BASE_TAG="v${SPREED_BASE}"
           SPREED_NEU="$(printf '%s\n' $(git tag --list 'v25*') \
             | grep -v -E 'rc|beta|alpha|dev' \
-            | sort -V | awk -v base="$SPREED_BASE_TAG" 'index($0, base) != 1' \
-            | sort -V | tail -1 || true)"
+            | sort -Vu | awk -v base="$SPREED_BASE_TAG" 'gefunden {print; exit} $0 == base {gefunden=1}' \
+            | tail -1 || true)"
           SPREED_SICHER=/tmp/spreed-sicher.txt
           SPREED_KONFLIKT=/tmp/spreed-konflikt.txt
           SPREED_LOESCH=/tmp/spreed-loesch.txt

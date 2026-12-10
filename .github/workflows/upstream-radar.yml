@@ -49,8 +49,8 @@ jobs:
           # neueste STABILE 35er-Version (ohne rc/beta), die unserer folgt
           NEU="$(printf '%s\n' $(git tag --list 'v35*') \
             | grep -v -E 'rc|beta|alpha|dev|GIT' \
-            | sort -V | awk -v base="$BASE_TAG" 'index($0, base) != 1' \
-            | sort -V | tail -1 || true)"
+            | sort -Vu | awk -v base="$BASE_TAG" 'gefunden {print; exit} $0 == base {gefunden=1}' \
+            | tail -1 || true)"
           if [ -z "$NEU" ] || [ "$NEU" = "$BASE_TAG" ]; then
             echo "Keine neuere stabile Upstream-Version im 35er-Zweig gefunden."
             echo "neu=" >> "$GITHUB_OUTPUT"
