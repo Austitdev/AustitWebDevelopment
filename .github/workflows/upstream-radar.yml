@@ -1,0 +1,135 @@
+# SPDX-FileCopyrightText: 2026 austit.de
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Upstream-Radar: Vergleicht den Fork mit dem Nextcloud-Upstream.
+#
+# Er beantwortet zwei Fragen vor jedem Update:
+#   1. Welche Dateien hat Nextcloud seit unserem Fork-Punkt geaendert,
+#      die WIR nie angefasst haben?  -> koennen risikofrei uebernommen
+#      werden (Vorschlag: auto-PR).
+#   2. Welche von uns angepassten Dateien hat Nextcloud gleichzeitig
+#      geaendert?  -> Konfliktpotenzial, Handarbeit noetig.
+#
+# Ausfuehrung: jeden Montag 6 Uhr oder manuell (Actions -> Run workflow).
+# Ergebnis: Markdown-Report im Workflow-Run + Artifact.
+name: Upstream-Radar
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (Fork)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Nextcloud-Upstream holen
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/nextcloud/server.git
+          git fetch upstream 'refs/tags/v35*:refs/tags/v35*' --no-tags
+
+      - name: Fork-Punkt und neue Upstream-Version bestimmen
+        id: basis
+        run: |
+          set -euo pipefail
+          # eigene Nextcloud-Version aus version.php lesen
+          NC_VERSION="$(grep -oP "OC_VersionString = '\K[^']+" version.php)"
+          echo "Fork-Nextcloud-Version: v${NC_VERSION}"
+          BASE_TAG="v${NC_VERSION}"
+
+          # hoechster existierender 35er-Tag, der unserer Version folgt
+          NEU="$(git tag --list 'v35*' --sort=-v:refname | head -20 \
+            | awk -v base="$NC_VERSION" -F. -v OFS=. '
+                {split($0, t, "v"); split(t[2], n, ".");
+                 split(base, b, ".");
+                 if ((n[1]==b[1]) && ((n[2]>b[2]) || (n[2]==b[2] && (n[3]>b[3] || (n[3]==b[3] && n[4]>b[4]))))) {print "v" t[2]; exit}}')"
+          if [ -z "$NEU" ]; then
+            echo "Keine neuere Upstream-Version im 35er-Zweig gefunden."
+            echo "neu=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Neueste Upstream-Version: $NEU"
+
+          BASE="$(git merge-base HEAD "$BASE_TAG" || true)"
+          if [ -z "$BASE" ]; then
+            echo "::error::Fork-Punkt zu $BASE_TAG nicht im lokalen History-Baum. Tiefes Fetch benoetigt."
+            exit 1
+          fi
+          {
+            echo "neu=$NEU"
+            echo "base=$BASE"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Vergleich durchfuehren
+        if: steps.basis.outputs.neu != ''
+        run: |
+          set -euo pipefail
+          NEU="${{ steps.basis.outputs.neu }}"
+          BASE="${{ steps.basis.outputs.base }}"
+
+          echo "Vergleiche $BASE (Fork-Punkt) .. $NEU (Upstream)"
+          git diff --name-status "$BASE" "$NEU" > /tmp/upstream-alle.txt || true
+
+          SICHER=/tmp/sicher.txt
+          KONFLIKT=/tmp/konflikt.txt
+          : > "$SICHER"; : > "$KONFLIKT"
+
+          while IFS=$'\t' read -r status pfad rest; do
+            [ -n "$pfad" ] || continue
+            case "$pfad" in
+              .github/*|.git*|*.lock|composer.lock|package-lock.json) continue ;;
+            esac
+            # Liegt unsere Kopie noch unveraendert auf dem Fork-Punkt?
+            if git diff --quiet "$BASE" -- "$pfad"; then
+              echo -e "${status}\t${pfad}" >> "$SICHER"
+            else
+              echo -e "${status}\t${pfad}" >> "$KONFLIKT"
+            fi
+          done < /tmp/upstream-alle.txt
+
+          echo "## Upstream-Radar: $NEU" > report.md
+          echo "" >> report.md
+          echo "Fork-Punkt: \`$(git log -1 --format='%h %s' "$BASE")\`" >> report.md
+          echo "" >> report.md
+          echo "### Risikofrei uebernehmbar (wir haben die Datei nie geaendert)" >> report.md
+          echo "" >> report.md
+          echo "\`$(grep -c . "$SICHER" || true)\` Dateien:" >> report.md
+          echo '```' >> report.md
+          awk -F'\t' '{print $1 "\t" $2}' "$SICHER" >> report.md
+          echo '```' >> report.md
+          echo "" >> report.md
+          echo "### Konfliktpotenzial (von uns angepasst UND von Nextcloud geaendert)" >> report.md
+          echo "" >> report.md
+          echo "\`$(grep -c . "$KONFLIKT" || true)\` Dateien - Handpruefung noetig:" >> report.md
+          echo '```' >> report.md
+          awk -F'\t' '{print $1 "\t" $2}' "$KONFLIKT" >> report.md
+          echo '```' >> report.md
+
+          {
+            echo "report<<EOF"
+            cat report.md
+            echo "EOF"
+          } >> "$GITHUB_ENV"
+
+      - name: Summary
+        if: steps.basis.outputs.neu != ''
+        run: cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report als Artifact
+        if: steps.basis.outputs.neu != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: upstream-radar-report
+          path: |
+            report.md
+            /tmp/sicher.txt
+            /tmp/konflikt.txt

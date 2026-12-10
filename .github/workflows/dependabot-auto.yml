@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 austit.de
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Dependabot-PRs automatisch mergen, sobald alle Checks gruen sind.
+# Voraussetzung: Repo-Settings -> General -> Pull Requests ->
+# "Allow auto-merge" muss aktiviert sein.
+name: Dependabot Auto-Merge
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    if: github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Auto-Merge aktivieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          set -euo pipefail
+          echo "Aktiviere Auto-Merge fuer $PR_URL (squash, nach gruenen Checks) ..."
+          gh pr merge "$PR_URL" --auto --squash --delete-branch
