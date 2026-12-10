@@ -1,4 +1,8 @@
 <?php
+
+// SPDX-FileCopyrightText: 2026 austit.de
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// 
 /** @var array $_ */ ?>
 <div id="austit-store" class="section">
 	<header class="store-kopf">
