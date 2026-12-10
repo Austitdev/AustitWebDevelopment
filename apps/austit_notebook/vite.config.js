@@ -6,9 +6,24 @@
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
+const unsafeStyleRegex = String.raw`/\s*([\w\-\xa1-\uffff]+)\s*:(?:"(?:\\.|[^"])*"|'(?:\\.|[^'])*'|\(.*?\)|[^;])*/g`
+const safeStyleRegex = String.raw`/(?:^|;)\s*([\w\-\xa1-\uffff]+)\s*:/g`
+
+export function replaceInefficientStyleRegex(code) {
+	return code.replaceAll(unsafeStyleRegex, safeStyleRegex)
+}
+
 // Builds js/notebook.mjs and css/notebook.css, the files loaded by PageController.
 export default defineConfig({
-	plugins: [vue()],
+	plugins: [
+		vue(),
+		{
+			name: 'replace-inefficient-style-regex',
+			renderChunk(code) {
+				return replaceInefficientStyleRegex(code)
+			},
+		},
+	],
 	define: {
 		'process.env.NODE_ENV': JSON.stringify('production'),
 	},

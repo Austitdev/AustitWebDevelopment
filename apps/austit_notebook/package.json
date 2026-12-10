@@ -7,7 +7,7 @@
   "scripts": {
     "build": "vite build",
     "watch": "vite build --watch",
-    "test": "node --test \"src/**/*.test.js\""
+    "test": "node --test \"src/**/*.test.js\" \"vite.config.test.js\""
   },
   "dependencies": {
     "@tiptap/extension-highlight": "3.33.1",

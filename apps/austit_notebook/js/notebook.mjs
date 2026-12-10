@@ -12850,7 +12850,7 @@ function NS(e, t, n) {
 	}
 	if (t.style != n.style) {
 		if (t.style) {
-			let n = /\s*([\w\-\xa1-\uffff]+)\s*:(?:"(?:\\.|[^"])*"|'(?:\\.|[^'])*'|\(.*?\)|[^;])*/g, r;
+			let n = /(?:^|;)\s*([\w\-\xa1-\uffff]+)\s*:/g, r;
 			for (; r = n.exec(t.style);) e.style.removeProperty(r[1]);
 		}
 		n.style && (e.style.cssText += n.style);
