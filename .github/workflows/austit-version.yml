@@ -17,11 +17,15 @@ on:
   push:
     branches: [main]
     paths:
-      - 'apps/austit_talk/**'
-      - 'apps/austit_notebook/**'
-      - 'apps/austit_medien/**'
-      - 'apps/austit_shell/**'
-      - 'apps/austit_updates/**'
+      - 'apps/**'
+      - 'lib/**'
+      - 'core/**'
+      - 'themes/**'
+      - 'index.php'
+      - 'remote.php'
+      - 'public.php'
+      - 'cron.php'
+      - 'status.php'
       - 'custom_apps/austit_store/**'
       - 'custom_apps/austit_tickets/**'
       - 'custom_apps/esign/**'
@@ -36,7 +40,7 @@ concurrency:
 jobs:
   versionieren:
     # Eigene Bump-Commits nicht erneut verarbeiten
-    if: github.actor != 'austit-updater[bot]'
+    if: github.actor != 'austit-updater[bot]' && github.actor != 'github-actions[bot]' && github.actor != 'app/dependabot' && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -62,6 +66,7 @@ jobs:
           fi
 
           APPS=''
+          KERN=0
           for datei in $(cat /tmp/geaendert.txt); do
             case "$datei" in
               apps/austit_talk/*) APPS="$APPS apps/austit_talk" ;;
@@ -72,11 +77,51 @@ jobs:
               custom_apps/austit_store/*) APPS="$APPS custom_apps/austit_store" ;;
               custom_apps/austit_tickets/*) APPS="$APPS custom_apps/austit_tickets" ;;
               custom_apps/esign/*) APPS="$APPS custom_apps/esign" ;;
+              lib/*|core/*|themes/*|index.php|remote.php|public.php|cron.php|status.php|ocs*)
+                KERN=1 ;;
+              apps/*) KERN=1 ;;  # NC-Standard-Apps inkl. appstore-Anpassung = Kern
             esac
           done
           APPS="$(echo "$APPS" | tr ' ' '\n' | sort -u | grep -v '^$' | tr '\n' ' ')"
-          echo "Geaenderte Apps: ${APPS:-keine}"
+          echo "Geaenderte Apps: ${APPS:-keine} | Kern geaendert: $KERN"
           echo "apps=$APPS" >> "$GITHUB_OUTPUT"
+          echo "kern=$KERN" >> "$GITHUB_OUTPUT"
+
+      - name: Kern-Release zaehlen
+        if: steps.apps.outputs.kern == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "austit-updater[bot]"
+          git config user.email "actions@users.noreply.github.com"
+
+          STAND="$(git tag --list 'core-v*' --sort=-v:refname | head -1 || true)"
+          if [ -n "$STAND" ]; then
+            N="${STAND#core-v}"
+            NEU=$((N+1))
+          else
+            NEU=1
+          fi
+          TAG="core-v$NEU"
+          LETZTER="$STAND"
+          REICHWEITE="${LETZTER:-HEAD~30}"
+          {
+            echo "## austit Kern $TAG"
+            echo ""
+            echo "Änderungen an Kern-Dateien (lib, core, NC-Apps, Themes, Einstiegsdateien) seit ${REICHWEITE}:"
+            echo ""
+            git log --format='- %s (%h)' "${REICHWEITE}..HEAD" \
+              -- lib core themes index.php remote.php public.php cron.php status.php apps | head -150
+          } > /tmp/kern-notes.md
+          git tag "$TAG"
+          git push origin "$TAG"
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "austit Kern $TAG" \
+            --notes-file /tmp/kern-notes.md \
+            --latest || echo "::warning::Kern-Release $TAG nicht erstellt"
+          echo "Kern-Release $TAG erstellt"
 
       - name: Patch-Versionen hochzaehlen und taggen
         if: steps.apps.outputs.apps != ''
