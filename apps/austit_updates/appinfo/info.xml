@@ -9,7 +9,7 @@
 	<name>austit Updates</name>
 	<summary>Manuelle Update-Prüfung für die austit Cloud</summary>
 	<description>Sucht nur auf Knopfdruck nach neuen Nextcloud-Versionen und zeigt, welche angepassten Dateien der austit Cloud von einem Update betroffen sind.</description>
-	<version>1.0.0</version>
+	<version>1.0.1</version>
 	<licence>agpl</licence>
 	<author>austit.de</author>
 	<namespace>AustitUpdates</namespace>
