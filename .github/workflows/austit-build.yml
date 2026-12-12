@@ -1,0 +1,92 @@
+# SPDX-FileCopyrightText: 2026 austit.de
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Build-Nummerierung: JEDEM Commit auf main wird eine fortlaufende
+# Build-Nummer zugeordnet - unabhaengig davon, woher er kommt (eigene
+# Aenderung, Upstream-Bot, Dependabot-Sicherheitsfix). Die Nummer ist
+# die Gesamtzahl der Commits auf main (git rev-list --count) und damit
+# automatisch lueckenlos und ohne Zustandsverwaltung:
+#
+#   build-v<N>  +  <kurzer Commit-Hash>
+#   Release: "austit Cloud Build #N (<hash>)" mit den Commits seit dem
+#   letzten Build (inkl. Autor) als Changelog.
+#
+# Damit hat jede Installation einen eindeutigen, nachvollziehbaren
+# Versionsstand: "Wir laufen auf Build 214, Commit 9f3a1b2."
+# Die Updater (systemd-Timer + austit_updates-Button) melden dieselbe
+# Nummer, und Dependabot-Fixes zaehlen automatisch mit.
+#
+# Ausloeser: jeder Push auf main. Reine Workflow-Aenderungen zaehlen
+# mit (sie sind Teil des Stands). Tags werden nur gesetzt, wenn sie
+# noch nicht existieren (idempotent bei Re-Pushes).
+name: Build-Nummerierung
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-nummerierung
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (vollstaendige Historie fuer rev-list)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Build-Nummer bestimmen
+        id: build
+        run: |
+          set -euo pipefail
+          N="$(git rev-list --count HEAD)"
+          HASH="$(git rev-parse --short=7 HEAD)"
+          TAG="build-v$N"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "Tag $TAG existiert bereits - Commit $HASH ist bereits nummeriert."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Build #$N fuer Commit $HASH"
+            {
+              echo "n=$N"
+              echo "hash=$HASH"
+              echo "tag=$TAG"
+              echo "skip=false"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Changelog seit dem letzten Build schreiben
+        if: steps.build.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          LETZTER="$(git tag --list 'build-v*' --sort=-v:refname | head -1 || true)"
+          REICHWEITE="${LETZTER:-HEAD~10}"
+          {
+            echo "## Commit \`${{ steps.build.outputs.hash }}\`"
+            echo ""
+            echo "Neuerungen seit ${REICHWEITE}:"
+            echo ""
+            git log --format='- %s (%h, %an)' "${REICHWEITE}..HEAD" | head -50
+          } > changelog.md
+
+      - name: Tag setzen und Release erstellen
+        if: steps.build.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.build.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git tag "$TAG"
+          git push origin "$TAG"
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "austit Cloud Build #${{ steps.build.outputs.n }} (${{ steps.build.outputs.hash }})" \
+            --notes-file changelog.md \
+            --latest || echo "::warning::Release $TAG existierte schon"
+          echo "Build $TAG erstellt."

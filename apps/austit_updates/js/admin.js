@@ -324,7 +324,7 @@
 		if (status.running) {
 			head.appendChild(el('span', { class: 'austit-badge austit-badge--warn' }, ['Update l\u00e4uft gerade \u2026']));
 		} else if (status.upToDate) {
-			head.appendChild(el('span', { class: 'austit-badge austit-badge--success' }, ['Alles aktuell (' + status.installedCommit + ')']));
+			head.appendChild(el('span', { class: 'austit-badge austit-badge--success' }, ['Alles aktuell (Build #' + (status.installedBuild || '?') + ', ' + status.installedCommit + ')']));
 		} else {
 			head.appendChild(el('span', { class: 'austit-badge austit-badge--error' }, [status.commits.length + ' Update(s) verf\u00fcgbar']));
 			if (status.security) {

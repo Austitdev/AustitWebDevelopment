@@ -106,6 +106,7 @@ class SelfUpdateService {
 
 			return [
 				'installedCommit' => substr($installedCommit, 0, 7),
+				'installedBuild' => $this->localBuild(),
 				'upToDate' => $commits === [],
 				'ci' => $ci,
 				'security' => $security,
@@ -155,6 +156,19 @@ class SelfUpdateService {
 			'result' => $this->config->getAppValue(Application::APP_ID, 'selfupdate_last_result', ''),
 			'at' => $this->config->getAppValue(Application::APP_ID, 'selfupdate_last_run', '0'),
 		];
+	}
+
+	/**
+	 * Fortlaufende Build-Nummer der Installation (Anzahl der Commits
+	 * auf main, passend zu den build-v<N>-Tags des Repos).
+	 */
+	public function localBuild(): string {
+		$head = $this->localHead();
+		if ($head === '') {
+			return '0';
+		}
+		$anzahl = @shell_exec('git -C ' . escapeshellarg(\OC::$SERVERROOT) . ' rev-list --count HEAD 2>/dev/null');
+		return $anzahl === null ? '0' : trim($anzahl);
 	}
 
 	/**
