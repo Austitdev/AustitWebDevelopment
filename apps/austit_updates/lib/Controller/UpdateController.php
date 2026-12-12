@@ -11,6 +11,7 @@ namespace OCA\AustitUpdates\Controller;
 
 use OCA\AustitUpdates\AppInfo\Application;
 use OCA\AustitUpdates\Service\ReleaseService;
+use OCA\AustitUpdates\Service\SelfUpdateService;
 use OCA\AustitUpdates\Service\UpdateAnalyzer;
 use OCA\AustitUpdates\Service\UpstreamException;
 use OCP\AppFramework\Controller;
@@ -29,11 +30,49 @@ class UpdateController extends Controller {
 	public function __construct(
 		IRequest $request,
 		private ReleaseService $releaseService,
+		private SelfUpdateService $selfUpdate,
 		private UpdateAnalyzer $analyzer,
 		private ServerVersion $serverVersion,
 		private LoggerInterface $logger,
 	) {
 		parent::__construct(Application::APP_ID, $request);
+	}
+
+	/**
+	 * Self-update status: pending commits (upstream, app, security fixes
+	 * from Dependabot), CI state and whether an update is running.
+	 *
+	 * @return JSONResponse<Http::STATUS_OK, array<string, mixed>, array{}>
+	 *
+	 * 200: Status of the self-update
+	 */
+	public function selfStatus(): JSONResponse {
+		$status = $this->selfUpdate->status();
+		$status['last'] = $this->selfUpdate->lastResult();
+		return new JSONResponse($status);
+	}
+
+	/**
+	 * Triggers the self-update in the background (only if commits are
+	 * pending and the CI run on main was successful).
+	 *
+	 * @return JSONResponse<Http::STATUS_OK, array{started: bool}, array{}>|JSONResponse<Http::STATUS_CONFLICT, array{message: string}, array{}>
+	 *
+	 * 200: Update started (or nothing to do)
+	 * 409: Update not possible
+	 */
+	public function selfRun(): JSONResponse {
+		if ($this->selfUpdate->start()) {
+			return new JSONResponse(['started' => true]);
+		}
+		$status = $this->selfUpdate->status();
+		$message = 'Kein Update verfuegbar.';
+		if ($status['running']) {
+			$message = 'Ein Update laeuft bereits.';
+		} elseif (($status['ci'] ?? '') === 'failure') {
+			$message = 'Der letzte CI-Lauf auf main ist rot - Update wird nicht ausgerollt.';
+		}
+		return new JSONResponse(['message' => $message], Http::STATUS_CONFLICT);
 	}
 
 	/**

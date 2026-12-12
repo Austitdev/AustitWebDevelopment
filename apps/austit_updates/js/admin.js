@@ -91,6 +91,7 @@
 		if (!root) {
 			return
 		}
+		initSelfUpdate(root)
 		const checkButton = document.getElementById('austit-updates-check')
 		const prereleases = document.getElementById('austit-updates-prereleases')
 		const message = document.getElementById('austit-updates-message')
@@ -289,6 +290,103 @@
 			)
 			return details
 		}
+	}
+
+	// ------------------------------- Selbst-Update der austit Cloud
+	const TYP_BADGE = {
+		sicherheit: ['austit-badge austit-badge--error', 'Sicherheits-Fix'],
+		upstream: ['austit-badge', 'Upstream'],
+		app: ['austit-badge austit-badge--warn', 'App'],
+		kern: ['austit-badge austit-badge--warn', 'Kern'],
+		unbekannt: ['austit-badge', 'Update'],
+	};
+
+	async function selfApi(url, options = {}) {
+		const headers = Object.assign({}, options.headers || {});
+		const token = document.querySelector('#csrf')?.value ?? '';
+		if (token) { headers.requesttoken = token; }
+		const response = await fetch(url, Object.assign({}, options, { headers }));
+		const data = await response.json().catch(() => ({}));
+		if (!response.ok) { throw new Error(data.message || 'Serverfehler'); }
+		return data;
+	}
+
+	function renderSelfUpdate(status, box, runBtn) {
+		box.textContent = '';
+		box.hidden = false;
+
+		if (status.error) {
+			box.appendChild(el('p', { class: 'austit-selfupdate__error' }, [document.createTextNode(status.error)]));
+			return;
+		}
+
+		const head = el('p', { class: 'austit-selfupdate__kopf' });
+		if (status.running) {
+			head.appendChild(el('span', { class: 'austit-badge austit-badge--warn' }, ['Update l\u00e4uft gerade \u2026']));
+		} else if (status.upToDate) {
+			head.appendChild(el('span', { class: 'austit-badge austit-badge--success' }, ['Alles aktuell (' + status.installedCommit + ')']));
+		} else {
+			head.appendChild(el('span', { class: 'austit-badge austit-badge--error' }, [status.commits.length + ' Update(s) verf\u00fcgbar']));
+			if (status.security) {
+				head.appendChild(document.createTextNode(' '));
+				head.appendChild(el('span', { class: 'austit-badge austit-badge--error' }, ['dabei: Sicherheits-Fixes']));
+			}
+			if (status.ci === 'failure') {
+				head.appendChild(document.createTextNode(' '));
+				head.appendChild(el('span', { class: 'austit-badge austit-badge--warn' }, ['CI rot - Update blockiert']));
+			}
+		}
+		box.appendChild(head);
+
+		const list = el('ul', { class: 'austit-selfupdate__commits' });
+		status.commits.slice(0, 20).forEach((commit) => {
+			const badge = TYP_BADGE[commit.typ] || TYP_BADGE.unbekannt;
+			list.appendChild(el('li', {}, [
+				el('span', { class: badge[0] }, [badge[1]]),
+				document.createTextNode(' ' + commit.message),
+				el('span', { class: 'austit-selfupdate__meta' }, [' (' + commit.sha + ', ' + commit.date + ')']),
+			]));
+		});
+		box.appendChild(list);
+
+		if (status.last && status.last.result) {
+			box.appendChild(el('p', { class: 'austit-selfupdate__meta' }, ['Letzter Lauf: ' + status.last.result]));
+		}
+		runBtn.disabled = status.upToDate || status.running || status.ci === 'failure';
+	}
+
+	async function initSelfUpdate(root) {
+		const statusUrl = root.dataset.selfStatusUrl;
+		const runUrl = root.dataset.selfRunUrl;
+		const box = document.getElementById('austit-selfupdate-status');
+		const runBtn = document.getElementById('austit-selfupdate-run');
+		if (!box || !runBtn || !statusUrl || !runUrl) { return; }
+
+		async function refresh() {
+			try {
+				const status = await selfApi(statusUrl);
+				renderSelfUpdate(status, box, runBtn);
+			} catch (e) {
+				box.textContent = 'Status konnte nicht geladen werden: ' + e.message;
+				box.hidden = false;
+			}
+		}
+
+		runBtn.addEventListener('click', async () => {
+			runBtn.disabled = true;
+			box.textContent = 'Update wird gestartet \u2026 (Wartungsmodus, dann occ upgrade)';
+			box.hidden = false;
+			try {
+				await selfApi(runUrl, { method: 'POST' });
+				box.textContent = 'Update l\u00e4uft im Hintergrund - der Status aktualisiert sich hier automatisch.';
+			} catch (e) {
+				box.textContent = e.message;
+			}
+			setTimeout(refresh, 5000);
+		});
+
+		refresh();
+		setInterval(refresh, 15000);
 	}
 
 	if (document.readyState === 'loading') {

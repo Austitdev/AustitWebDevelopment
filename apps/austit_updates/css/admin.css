@@ -159,3 +159,11 @@
 	min-width: 80px;
 	color: var(--color-text-maxcontrast);
 }
+
+/* Selbst-Update der austit Cloud */
+.austit-selfupdate { margin-top: 12px; }
+.austit-selfupdate__kopf { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.austit-selfupdate__commits { list-style: none; padding: 0; margin: 10px 0; }
+.austit-selfupdate__commits li { padding: 4px 0; border-bottom: 1px solid var(--color-border, #ddd); }
+.austit-selfupdate__meta { color: var(--color-text-maxcontrast, #888); font-size: 12px; }
+.austit-selfupdate__error { color: var(--color-error, #e9322d); }

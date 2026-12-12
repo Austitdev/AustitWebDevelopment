@@ -41,6 +41,8 @@ class Admin implements ISettings {
 		return new TemplateResponse(Application::APP_ID, 'admin', [
 			'releasesUrl' => $this->urlGenerator->linkToRoute(Application::APP_ID . '.Update.releases'),
 			'analyzeUrl' => $this->urlGenerator->linkToRoute(Application::APP_ID . '.Update.analyze'),
+			'selfStatusUrl' => $this->urlGenerator->linkToRoute(Application::APP_ID . '.Update.selfStatus'),
+			'selfRunUrl' => $this->urlGenerator->linkToRoute(Application::APP_ID . '.Update.selfRun'),
 			'installedVersion' => $this->serverVersion->getVersionString(),
 			'updateCheckerEnabled' => $this->config->getSystemValueBool('updatechecker', true),
 			'webUpdaterEnabled' => !$this->config->getSystemValueBool('upgrade.disable-web', false),

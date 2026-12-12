@@ -16,7 +16,9 @@ $manifest = $_['manifest'];
 ?>
 <div id="austit-updates" class="section"
 	data-releases-url="<?php p($_['releasesUrl']); ?>"
-	data-analyze-url="<?php p($_['analyzeUrl']); ?>">
+	data-analyze-url="<?php p($_['analyzeUrl']); ?>"
+	data-self-status-url="<?php p($_['selfStatusUrl']); ?>"
+	data-self-run-url="<?php p($_['selfRunUrl']); ?>">
 	<h2>Manuelle Updates</h2>
 	<p class="settings-hint">
 		Die austit Cloud sucht nicht automatisch nach Updates. Hier kannst du gezielt prüfen, ob es eine neue
@@ -82,4 +84,16 @@ $manifest = $_['manifest'];
 	<div id="austit-updates-releases" hidden></div>
 	<div id="austit-updates-confirm" class="austit-updates__confirm" hidden></div>
 	<div id="austit-updates-result" hidden></div>
+
+	<h3>austit Cloud aktualisieren</h3>
+	<p class="settings-hint">
+		Die Cloud pr&uuml;ft hier, ob auf GitHub neue Commits f&uuml;r diese Installation liegen &ndash;
+		Nextcloud- und Talk-Updates (Upstream-Bot), eigene App-Weiterentwicklungen,
+		fortlaufende Build-Nummern und Sicherheits-Fixes von Dependabot.
+		Ausgerollt wird nur, wenn die CI auf main gr&uuml;n ist.
+	</p>
+	<div class="austit-updates__actions">
+		<button type="button" class="button primary" id="austit-selfupdate-run">Jetzt aktualisieren</button>
+	</div>
+	<div id="austit-selfupdate-status" class="austit-selfupdate" hidden></div>
 </div>
