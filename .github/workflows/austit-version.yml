@@ -1,0 +1,134 @@
+# SPDX-FileCopyrightText: 2026 austit.de
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Auto-Versionierung: Beim Push auf main zaehlt der Workflow die Patch-
+# Version jeder geaenderten austit-App automatisch hoch (x.y.z -> x.y.z+1),
+# schreibt die neue Version ins appinfo/info.xml, taggt den Stand und
+# erstellt einen GitHub-Release pro App mit Changelog der App-Aenderungen.
+# Damit hat jede Code-Aktualisierung automatisch eine neue Release-Nummer,
+# auf die der Austit Store (Version pruefen / Installation) zugreift.
+#
+# Schutz gegen Endlosschleifen: Pushes, die NUR info.xml-Versionen
+# aendern (also die Bump-Commits dieses Workflows selbst), werden
+# ignoriert - ebenso Commits des Upstream-Bots.
+name: Auto-Versionierung
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/austit_talk/**'
+      - 'apps/austit_notebook/**'
+      - 'apps/austit_medien/**'
+      - 'apps/austit_shell/**'
+      - 'apps/austit_updates/**'
+      - 'custom_apps/austit_store/**'
+      - 'custom_apps/austit_tickets/**'
+      - 'custom_apps/esign/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-version
+  cancel-in-progress: false
+
+jobs:
+  versionieren:
+    # Eigene Bump-Commits nicht erneut verarbeiten
+    if: github.actor != 'austit-updater[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Geaenderte Apps bestimmen
+        id: apps
+        run: |
+          set -euo pipefail
+          VORHER="${{ github.event.before }}"
+          if [ -z "$VORHER" ] || [ "$VORHER" = "0000000000000000000000000000000000000000" ] \
+            || ! git cat-file -e "$VORHER" 2>/dev/null; then
+            VORHER="$(git rev-parse HEAD~1)"
+          fi
+          git diff --name-only "$VORHER" HEAD > /tmp/geaendert.txt
+          # Nur info.xml-Veraenderungen = Bump-Commit des letzten Laufs -> nichts tun
+          if [ -s /tmp/geaendert.txt ] && ! grep -vq 'appinfo/info\.xml$' /tmp/geaendert.txt; then
+            echo "Nur Version-Bumps geaendert - kein erneuter Zaehler."
+            echo "apps=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          APPS=''
+          for datei in $(cat /tmp/geaendert.txt); do
+            case "$datei" in
+              apps/austit_talk/*) APPS="$APPS apps/austit_talk" ;;
+              apps/austit_notebook/*) APPS="$APPS apps/austit_notebook" ;;
+              apps/austit_medien/*) APPS="$APPS apps/austit_medien" ;;
+              apps/austit_shell/*) APPS="$APPS apps/austit_shell" ;;
+              apps/austit_updates/*) APPS="$APPS apps/austit_updates" ;;
+              custom_apps/austit_store/*) APPS="$APPS custom_apps/austit_store" ;;
+              custom_apps/austit_tickets/*) APPS="$APPS custom_apps/austit_tickets" ;;
+              custom_apps/esign/*) APPS="$APPS custom_apps/esign" ;;
+            esac
+          done
+          APPS="$(echo "$APPS" | tr ' ' '\n' | sort -u | grep -v '^$' | tr '\n' ' ')"
+          echo "Geaenderte Apps: ${APPS:-keine}"
+          echo "apps=$APPS" >> "$GITHUB_OUTPUT"
+
+      - name: Patch-Versionen hochzaehlen und taggen
+        if: steps.apps.outputs.apps != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPS: ${{ steps.apps.outputs.apps }}
+        run: |
+          set -euo pipefail
+          git config user.name "austit-updater[bot]"
+          git config user.email "actions@users.noreply.github.com"
+
+          for app in $APPS; do
+            appid="$(basename "$app")"
+            info="$app/appinfo/info.xml"
+            [ -f "$info" ] || continue
+            alt="$(grep -oP '<version>\K[^<]+' "$info" | head -1)"
+
+            # Patch-Teil hochzaehlen (x.y.z -> x.y.(z+1)), bei altem Format (x.y) Minor hoch
+            case "$alt" in
+              *.*.*) neu="$(echo "$alt" | awk -F. -v OFS=. '{$3++; print}')" ;;
+              *.*)   neu="$(echo "$alt" | awk -F. -v OFS=. '{$2++; print}')" ;;
+              *)     echo "::warning::$appid: Version '$alt' unlesbar - uebersprungen"; continue ;;
+            esac
+
+            sed -i "0,/<version>$alt<\/version>/s//<version>$neu<\/version>/" "$info"
+            git add "$info"
+            git commit -m "chore($appid): Version $neu" -m "Automatischer Versionszaehler fuer Code-Aenderungen. Assisted-by: VibeCode:zai-glm-5-3"
+
+            TAG="$appid-v$neu"
+            LETZTER="$(git tag --list "$appid-v*" --sort=-v:refname | head -1 || true)"
+            REICHWEITE="${LETZTER:-HEAD~30}"
+            {
+              echo "## $appid $neu"
+              echo ""
+              echo "Änderungen seit ${REICHWEITE:-Beginn}:"
+              echo ""
+              git log --format='- %s (%h)' "${REICHWEITE}..HEAD" -- "$app" | head -100
+            } > /tmp/"$appid"-notes.md
+
+            git tag "$TAG"
+            echo "Release $TAG ($alt -> $neu) vorgemerkt"
+            echo "$appid $TAG" >> /tmp/releases.txt
+          done
+
+          git push origin HEAD:main
+          git push origin --tags
+
+          while read -r appid tag; do
+            [ -n "$appid" ] || continue
+            gh release create "$tag" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$appid $tag" \
+              --notes-file "/tmp/$appid-notes.md" \
+              --latest || echo "::warning::Release $tag nicht erstellt (existiert schon?)"
+          done < /tmp/releases.txt
