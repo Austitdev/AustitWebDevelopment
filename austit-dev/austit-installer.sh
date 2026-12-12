@@ -8,6 +8,7 @@
 #
 # Funktionsweise: Der Zustand einer Nextcloud lebt in drei Dingen -
 #   1. der Datenbank (Nutzer, Passwoeter, Shares, Kalender, Chat-Verlauf ...)
+#      Sharings, Freigabelinks, Gruppen, Kalender ... leben ALLE hier.
 #   2. dem Datenverzeichnis (alle Dateien)
 #   3. config/config.php (DB-Zugang, Pfade, Instanz-ID)
 # Der PHP-Code selbst ist zustandslos. Der Installer sichert diese drei
@@ -173,17 +174,20 @@ if [ "$DRYRUN" = "0" ]; then
     --exclude custom_apps --exclude .git "$QUELLE/" "$ALT/" 2>/dev/null \
     || cp -a "$QUELLE" "$ALT/"
 
-  # Neuen Code einspielen: config.php und data bleiben vom Alten
-  rsync -a --delete --exclude data --exclude "config/config.php" \
-    --exclude .git "$NEU/" "$QUELLE/"
-  # Eigenen config-Ordner-Inhalt (ausser config.php-Standard) bleibt erhalten:
-  # rsync hat den kompletten config-Ordner ueberschrieben -> Standards zurueckkopieren
-  tar -C "$BACKUP" -xzf config-ordner.tar.gz -C "" 2>/dev/null || true
-  if [ -f "$BACKUP/config.php.$STAMP" ]; then
+  # Neuen Code einspielen: data und der GESAMTE config-Ordner bleiben
+  # unberuehrt (config.php, Theming-Schluessel, TOTP-Geheimnisse,
+  # externe Konfigurationen, App-Configs - nichts wird angetastet)
+  rsync -a --delete --exclude data --exclude config --exclude .git \
+    "$NEU/" "$QUELLE/"
+  # Falls der alte config-Ordner fehlen sollte: aus der Sicherung herstellen
+  if [ ! -f "$QUELLE/config/config.php" ] && [ -f "$BACKUP/config.php.$STAMP" ]; then
+    mkdir -p "$QUELLE/config"
     cp -a "$BACKUP/config.php.$STAMP" "$QUELLE/config/config.php"
   fi
-  # Alte eigene Anpassungen aus dem config-Ordner wiederherstellen
-  (cd "$QUELLE/config" && tar -xzf "$BACKUP/config-ordner.tar.gz" . 2>/dev/null) || true
+  # austit-Zusatzkonfiguration ins config-Verzeichnis legen (ohne zu ueberschreiben)
+  if [ -f "$NEU/austit-dev/austit.config.php" ] && [ ! -f "$QUELLE/config/austit.config.php" ]; then
+    cp -a "$NEU/austit-dev/austit.config.php" "$QUELLE/config/austit.config.php"
+  fi
   # Zusatz-Apps aus der alten Installation erhalten (die austit nicht mitbringt)
   if [ -d "$ALT/custom_apps" ]; then
     for app in "$ALT/custom_apps"/*; do
@@ -231,7 +235,8 @@ if [ "$DRYRUN" = "0" ]; then
 
 $(farbe_gruen "Migration abgeschlossen.")
 
-  Zustand:      alle Nutzer, Passwoeter, Dateien, Shares, Kalender,
+  Zustand:      alle Nutzer, Passwoeter, Sharings (Freigaben + Rechte),
+                 Kalender, Kontakte,
                  Chats und App-Daten sind unveraendert uebernommen.
   Backup:        $BACKUP
                  (config, DB-Dump, alter Code - NICHT sofort loeschen!)
