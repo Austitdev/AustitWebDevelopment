@@ -1,0 +1,117 @@
+# SPDX-FileCopyrightText: 2026 austit.de
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Kanal-Freigabe: stuft einen vorhandenen Image-Build als BETA oder STABLE ein.
+#
+# Die austit Cloud hat damit drei Auslieferungskanaele:
+#   test   = automatisch bei jedem gruenen Push auf main (Entwicklungsstand)
+#   beta   = von euch per Freigabe hochgestufter Build (Testkunden/Early Access)
+#   stable = von euch per Freigabe hochgestufter Build (Produktivkunden)
+#
+# Der Build selbst wird NICHT neu erzeugt - der Freigabe-Workflow kopiert
+# nur das Registry-Tag (crane copy, sekundenschnell, ohne Neubuild):
+#   ghcr.io/austitdev/austit-cloud:sha-<hash>  ->  ...:stable bzw. :beta
+#
+# Start: Actions -> "Kanal-Freigabe" -> Run workflow
+#   - Build (kurzer Commit-Hash, z. B. fe7df30)
+#   - Kanal: stable oder beta
+#   - optional Build-Tag (z. B. build-v201): setzt dort den Kanal in den
+#     Release-Titel und markiert ihn als aktuell
+#
+# Kunden binden sich an den Kanal: ghcr.io/austitdev/austit-cloud:stable
+# Watchtower-Deployment aktualisiert dann automatisch nur noch auf
+# freigegebene Versionen.
+name: Kanal-Freigabe
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 'Kurzer Commit-Hash des Builds (z. B. fe7df30) oder Build-Tag (build-v201)'
+        required: true
+        type: string
+      kanal:
+        description: 'Zielkanal fuer die Freigabe'
+        required: true
+        type: choice
+        options:
+          - stable
+          - beta
+      build_tag:
+        description: 'Optional: build-v<Tag> dessen Release gekennzeichnet werden soll'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: kanal-freigabe
+  cancel-in-progress: false
+
+jobs:
+  freigabe:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/austitdev/austit-cloud
+    steps:
+      - name: Crane (Registry-Tag-Tool) holen
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/crane.tar.gz \
+            "https://github.com/google/go-containerregistry/releases/download/v0.20.3/go-containerregistry_Linux_x86_64.tar.gz"
+          tar -C /usr/local/bin -xzf /tmp/crane.tar.gz crane
+          crane version
+
+      - name: Quell-Tag aufloesen
+        id: quelle
+        run: |
+          set -euo pipefail
+          BUILD="${{ inputs.build }}"
+          # Eingabe: kurzer Commit-Hash (fe7df30) oder vollstaendiger
+          # Registry-Tag (sha-fe7df30). build-vN wird nicht akzeptiert,
+          # da Nummern nicht eindeutig auf Commits abbildbar sind.
+          if [ "${#BUILD}" -lt 7 ]; then
+            echo "::error::Bitte den kurzen Commit-Hash (7+ Zeichen) angeben, z. B. fe7df30 - build-Nummern sind nicht eindeutig aufloesbar."
+            exit 1
+          fi
+          [ "${BUILD#sha-}" = "$BUILD" ] && BUILD="sha-$BUILD"
+          echo "quelle=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "Quelle: $BUILD
+
+      - name: Existiert der Build in der Registry?
+        run: |
+          set -euo pipefail
+          crane manifest "$IMAGE:${{ steps.quelle.outputs.quelle }}" >/dev/null \
+            || { echo "::error::Image $IMAGE:${{ steps.quelle.outputs.quelle }} nicht gefunden."; exit 1; }
+          echo "Build gefunden."
+
+      - name: Als ${{ inputs.kanal }} freigeben
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          KANAL="${{ inputs.kanal }}"
+          QUELLE="${{ steps.quelle.outputs.quelle }}"
+          crane auth login ghcr.io -u "$(gh api user --jq .login)" --password-stdin <<< "$GH_TOKEN"
+          crane copy "$IMAGE:$QUELLE" "$IMAGE:$KANAL"
+          echo "::notice::$IMAGE:$QUELLE ist jetzt als $KANAL freigegeben."
+
+      - name: Release kennzeichnen (optional)
+        if: ${{ inputs.build_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.build_tag }}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            alter_titel="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json name --jq '.name')"
+            gh release edit "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$alter_titel [${{ inputs.kanal }}]" \
+              --latest
+            echo "::notice::Release $TAG als '${{ inputs.kanal }}' gekennzeichnet."
+          else
+            echo "::warning::Release $TAG nicht gefunden - nur das Image-Tag wurde gesetzt."
+          fi

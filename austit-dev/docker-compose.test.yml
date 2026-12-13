@@ -24,6 +24,12 @@
 # es und startet die Cloud automatisch auf den neuen Stand - inklusive
 # occ upgrade im Entrypoint. Zum lokalen Entwickeln einfach ohne
 # AUSTIT_IMAGE und ohne Profil starten (dann wird lokal gebaut).
+#
+# Kanaele: test = jeder gruene Push (Entwicklung) | beta = per
+# 'Kanal-Freigabe'-Workflow hochgestufter Build | stable = per Freigabe
+# freigegebene Produktivversion. Kunden setzen AUSTIT_IMAGE auf
+# ghcr.io/austitdev/austit-cloud:stable (oder :beta), damit sie nur
+# freigegebene Versionen erhalten - nie den Entwicklungsstand.
 name: austit-cloud-test
 
 services:
