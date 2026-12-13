@@ -10,6 +10,20 @@
 # Start:   docker compose -f austit-dev/docker-compose.test.yml up -d --build
 # Aufruf:  http://localhost:8081  (Login: admin / admin)
 # Stop:    docker compose -f austit-dev/docker-compose.test.yml down
+#
+# ---------- Auto-Update-Modus (zieht neue Versionen automatisch) ----------
+# Voraussetzung: einmalig am GitHub-Container-Registry anmelden
+#   docker login ghcr.io -u Austitdev
+#   (Passwort: GitHub-Personal-Access-Token mit 'read:packages', siehe
+#    github.com/settings/tokens)
+# Dann statt 'up --build':
+#   AUSTIT_IMAGE=ghcr.io/austitdev/austit-cloud:test \
+#     docker compose -f austit-dev/docker-compose.test.yml --profile auto-update up -d
+# Der Watchtower-Container prueft dann stuendlich, ob GitHub ein neuer
+# 'test'-Image-Build vorliegt (passiert bei jedem Push auf main), zieht
+# es und startet die Cloud automatisch auf den neuen Stand - inklusive
+# occ upgrade im Entrypoint. Zum lokalen Entwickeln einfach ohne
+# AUSTIT_IMAGE und ohne Profil starten (dann wird lokal gebaut).
 name: austit-cloud-test
 
 services:
@@ -18,10 +32,11 @@ services:
     build:
       context: ..
       dockerfile: austit-dev/Dockerfile
-    # Variante B: fertiges Image aus GitHub Packages ziehen (dann die
-    # build-Zeilen auskommentieren):
-    #   image: ghcr.io/austitdev/austit-cloud:test
-    image: austit-cloud:test
+    # Lokaler Build (Standard) oder fertiges Image aus GitHub Packages
+    # (Auto-Update-Modus): AUSTIT_IMAGE=ghcr.io/austitdev/austit-cloud:test
+    image: ${AUSTIT_IMAGE:-austit-cloud:test}
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
     depends_on:
       db:
         condition: service_healthy
@@ -83,11 +98,28 @@ services:
   # Hintergrundaufgaben jede Minute: Nachrichtenauf/beiablauf in Talk und
   # Purge der geheimen Unterhaltungen laufen ausschliesslich im Cron-Modus,
   cron:
-    image: austit-cloud:test
+    image: ${AUSTIT_IMAGE:-austit-cloud:test}
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
     entrypoint: ["/bin/sh", "/var/www/html/austit-dev/cron.sh"]
     depends_on:
       - app
     volumes: *app-volumes
+    restart: unless-stopped
+
+  # Auto-Update-Waechter (nur mit --profile auto-update aktiv): zieht
+  # stuendlich neue Image-Versionen von ghcr.io und startet die damit
+  # getaggten Container (app + cron) automatisch neu.
+  watchtower:
+    image: containrrr/watchtower:latest
+    profiles: ["auto-update"]
+    environment:
+      WATCHTOWER_INTERVAL: "3600"
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_CLEANUP: "true"
+      WATCHTOWER_INCLUDE_RESTARTING: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
     restart: unless-stopped
 
 volumes:
