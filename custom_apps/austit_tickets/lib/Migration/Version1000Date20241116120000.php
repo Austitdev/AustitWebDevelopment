@@ -10,9 +10,9 @@ namespace OCA\AustitTickets\Migration;
 use OCP\DB\ISchemaWrapper;
 use OCP\DB\Types;
 use OCP\Migration\IOutput;
-use OCP\Migration\ISimpleMigration;
+use OCP\Migration\IMigrationStep;
 
-class Version1000Date20241116120000 implements ISimpleMigration {
+class Version1000Date20241116120000 implements IMigrationStep {
 	public function name(): string {
 		return 'Create austit_tickets tables';
 	}
@@ -21,8 +21,23 @@ class Version1000Date20241116120000 implements ISimpleMigration {
 		return '1000Date20241116120000';
 	}
 
-	/** @param IOutput $out */
-	public function run(IOutput $out, \Closure $schemaClosure, array $options) {
+	/**
+	 * @param IOutput $out
+	 * @param Closure $schemaClosure
+	 * @param array<string, mixed> $options
+	 * @return ISchemaWrapper|null
+	 */
+	public function description(): string {
+		return 'austit_tickets-Tabellen anlegen';
+	}
+
+	public function preSchemaChange(IOutput $out, \Closure $schemaClosure, array $options): void {
+	}
+
+	public function postSchemaChange(IOutput $out, \Closure $schemaClosure, array $options): void {
+	}
+
+	public function changeSchema(IOutput $out, \Closure $schemaClosure, array $options): ?ISchemaWrapper {
 		/** @var ISchemaWrapper $schema */
 		$schema = $schemaClosure();
 		$changed = false;
@@ -43,8 +58,8 @@ class Version1000Date20241116120000 implements ISimpleMigration {
 			$table->addColumn('updated_at', Types::INTEGER, ['notnull' => true, 'default' => 0]);
 
 			$table->setPrimaryKey(['id']);
-			$table->addIndex('idx_tickets_status', ['status']);
-			$table->addIndex('idx_tickets_assigned', ['assigned_to']);
+			$table->addIndex(['status'], 'idx_tickets_status');
+			$table->addIndex(['assigned_to'], 'idx_tickets_assigned');
 			$changed = true;
 		}
 
@@ -58,7 +73,7 @@ class Version1000Date20241116120000 implements ISimpleMigration {
 			$table->addColumn('created_at', Types::INTEGER, ['notnull' => true, 'default' => 0]);
 
 			$table->setPrimaryKey(['id']);
-			$table->addIndex('idx_comments_ticket', ['ticket_id']);
+			$table->addIndex(['ticket_id'], 'idx_comments_ticket');
 			$changed = true;
 		}
 

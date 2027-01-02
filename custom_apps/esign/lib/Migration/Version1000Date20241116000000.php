@@ -11,9 +11,9 @@ use OCP\DB\ISchemaWrapper;
 use OCP\DB\Types;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
-use OCP\Migration\ISimpleMigration;
+use OCP\Migration\IMigrationStep;
 
-class Version1000Date20241116000000 implements ISimpleMigration {
+class Version1000Date20241116000000 implements IMigrationStep {
 	public function name(): string {
 		return 'Create esign_requests table';
 	}
@@ -22,8 +22,23 @@ class Version1000Date20241116000000 implements ISimpleMigration {
 		return '1000Date20241116000000';
 	}
 
-	/** @param IOutput $out */
-	public function run(IOutput $out, \Closure $schemaClosure, array $options) {
+	/**
+	 * @param IOutput $out
+	 * @param Closure $schemaClosure
+	 * @param array<string, mixed> $options
+	 * @return ISchemaWrapper|null
+	 */
+	public function description(): string {
+		return 'esign_requests-Tabelle anlegen';
+	}
+
+	public function preSchemaChange(IOutput $out, \Closure $schemaClosure, array $options): void {
+	}
+
+	public function postSchemaChange(IOutput $out, \Closure $schemaClosure, array $options): void {
+	}
+
+	public function changeSchema(IOutput $out, \Closure $schemaClosure, array $options): ?ISchemaWrapper {
 		/** @var ISchemaWrapper $schema */
 		$schema = $schemaClosure();
 
@@ -106,8 +121,8 @@ class Version1000Date20241116000000 implements ISimpleMigration {
 			]);
 
 			$table->setPrimaryKey(['id']);
-			$table->addUniqueIndex('idx_esign_token', ['token_hash']);
-			$table->addIndex('idx_esign_status', ['status']);
+			$table->addUniqueIndex(['token_hash'], 'idx_esign_token');
+			$table->addIndex(['status'], 'idx_esign_status');
 
 			return $schema;
 		}
