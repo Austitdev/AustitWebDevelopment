@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2023 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -53,6 +53,7 @@ module.exports = defineConfig((env) => {
 			deck: path.join(__dirname, 'src', 'deck.js'),
 			maps: path.join(__dirname, 'src', 'maps.js'),
 			search: path.join(__dirname, 'src', 'search.js'),
+			reference: path.join(__dirname, 'src', 'integrations', 'reference', 'reference.ts'),
 			icons: path.join(__dirname, 'src', 'icons.css'),
 		},
 
@@ -259,12 +260,11 @@ module.exports = defineConfig((env) => {
 		cache: true,
 
 		ignoreWarnings: [
-			// @mediapipe/tasks-vision starting 0.10.35 has `import(s.toString())` in the source which cannot be resolved
-			// It is safe to ignore
-			// This is neither used nor exported in the package
+			// @mediapipe/tasks-vision has `import(t.toString())` in its wasm loader, which cannot be resolved
+			// It is safe to ignore: Talk loads mediapipe on the main thread, where a <script> tag is used instead
 			{
 				module: /@mediapipe\/tasks-vision/,
-				message: /Critical dependency: the request of a dependency is an expression/,
+				message: /Dynamic module path/,
 			},
 		],
 	}

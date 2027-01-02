@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2024 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -162,21 +162,6 @@ export function useConversationInfo({
 				icon: null,
 				message: t('spreed', 'No messages'),
 				title: t('spreed', 'No messages'),
-			}
-		}
-
-		if (lastMessage.value.systemMessage === MESSAGE.SYSTEM_TYPE.REACTION) {
-			const reaction = lastMessage.value.actorId === item.value.actorId && lastMessage.value.actorType === item.value.actorType
-				? t('spreed', 'You reacted with {reaction}', { reaction: lastMessage.value.message }, { escape: false, sanitize: false })
-				// TRANSLATORS The second person in one-to-one conversation has reacted with emoji '{reaction}'
-				: t('spreed', 'Reacted with {reaction}', {
-						reaction: lastMessage.value.message,
-					}, { escape: false, sanitize: false })
-			return {
-				actor: null,
-				icon: null,
-				message: reaction,
-				title: reaction,
 			}
 		}
 

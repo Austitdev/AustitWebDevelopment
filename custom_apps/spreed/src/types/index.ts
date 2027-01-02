@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2024 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
+
 import type { AutocompleteResult } from './core.ts'
 import type {
 	components as componentsAdmin,
@@ -387,6 +388,17 @@ export type importEmailsResponse = ApiResponse<operations['room-import-emails-as
 
 // Chats
 export type Mention = RichObject<'server' | 'call-type' | 'icon-url'> & { 'mention-id'?: string }
+// Rich object of a 'call' reference (TalkReferenceProvider)
+export type CallReference = Pick<RichObjectParameter, 'id' | 'name' | 'call-type' | 'message-id'> & {
+	link: string
+	description?: string
+	'avatar-version'?: string
+	'user-id'?: string
+	'actor-type'?: string
+	'actor-id'?: string
+	'actor-display-name'?: string
+	timestamp?: string
+}
 export type File = RichObject<'size' | 'path' | 'link' | 'mimetype' | 'preview-available'> & {
 	etag: string
 	permissions: string
@@ -560,9 +572,13 @@ export type getRoomDataByShareTokenResponse = ApiResponse<operations['files_inte
 export type createVideoVerificationRoomParams = Required<operations['public_share_auth-create-room']>['requestBody']['content']['application/json']
 export type createVideoVerificationRoomResponse = ApiResponse<operations['public_share_auth-create-room']['responses'][201]['content']['application/json']>
 
-// AI Summary
+// Task Processing API
 export type {
 	TaskProcessingResponse,
+	TaskProcessingScheduleParams,
+	TaskProcessingScheduleResponse,
+	TaskProcessingTaskType,
+	TaskProcessingTaskTypesResponse,
 } from './core.ts'
 
 // Teams (circles)

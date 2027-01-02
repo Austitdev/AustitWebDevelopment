@@ -1,8 +1,9 @@
-/**
+/*!
  * SPDX-FileCopyrightText: Henrik Joreteg &yet, LLC.
  * SPDX-FileCopyrightText: 2019 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: MIT
  */
+
 import mockconsole from 'mockconsole'
 import WildEmitter from 'wildemitter'
 import WebRTC from './webrtc.js'
@@ -176,6 +177,10 @@ export default function SimpleWebRTC(opts) {
 		// appends to the config
 		self.webrtc.config.peerConnectionConfig.iceServers = self.webrtc.config.peerConnectionConfig.iceServers.concat(args)
 		self.emit('turnservers', args)
+	})
+	connection.on('settingsUpdated', function(settings) {
+		// TURN credentials expire, so replace the servers for new connections
+		self.webrtc.config.peerConnectionConfig.iceServers = [...settings.stunservers, ...settings.turnservers]
 	})
 
 	this.webrtc.on('iceFailed', function(/* peer */) {

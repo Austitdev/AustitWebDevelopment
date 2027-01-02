@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2019 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -532,5 +532,8 @@ export const TASK_PROCESSING = {
 		RUNNING: 'STATUS_RUNNING',
 		SCHEDULED: 'STATUS_SCHEDULED',
 		UNKNOWN: 'STATUS_UNKNOWN',
+	},
+	TYPE: {
+		TRANSLATE: 'core:text2text:translate',
 	},
 }

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2020 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -10,7 +10,7 @@ import BrowserStorage from './services/BrowserStorage.js'
 import { setTalkSessionUniqueTabIdHeader } from './services/talkSessionUniqueTabId.ts'
 import { useIntegrationsStore } from './stores/integrations.js'
 import pinia from './stores/pinia.ts'
-import { isSafari } from './utils/browserCheck.ts'
+import { isWebKit } from './utils/browserCheck.ts'
 
 import '@nextcloud/dialogs/style.css'
 
@@ -88,11 +88,14 @@ function cleanOutdatedBrowserStorageKeys() {
 		'audioInputDevicePreferred', // Not needed anymore
 		'videoInputDevicePreferred', // Not needed anymore
 
-		// Talk 33
+		// Talk 23
 		'virtualBackgroundBlurStrength_', // Migration from conversation level to Talk level settings
 		'virtualBackgroundEnabled_', // Migration from conversation level to Talk level settings
 		'virtualBackgroundType_', // Migration from conversation level to Talk level settings
 		'virtualBackgroundUrl_', // Migration from conversation level to Talk level settings
+
+		// Talk 26
+		'silentCall_', // Not needed anymore, silent start is chosen from the split call button
 	].map((key) => BrowserStorage.scopeKey(key)) // FIXME upstream: this is a private method
 
 	Object.keys(localStorage).forEach((key) => {
@@ -101,9 +104,9 @@ function cleanOutdatedBrowserStorageKeys() {
 		}
 	})
 
-	if (isSafari) {
-		BrowserStorage.removeItem('noiseSuppression') // Not supported by Safari browsers
-		BrowserStorage.removeItem('autoGainControl') // Not supported by Safari browsers
+	if (isWebKit) {
+		BrowserStorage.removeItem('noiseSuppression') // Not supported by WebKit browsers
+		BrowserStorage.removeItem('autoGainControl') // Not supported by WebKit browsers
 	}
 }
 

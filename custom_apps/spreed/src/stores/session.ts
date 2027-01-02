@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2025 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -197,6 +197,10 @@ export const useSessionStore = defineStore('session', {
 			for (const user of users) {
 				const session = this.findOrCreateSession(token, user)
 				if (!session) {
+					// Phone number joined or left the call, participants list should be updated
+					if (isStandaloneSignalingUpdateSession(user) && user.virtual) {
+						hasUnknownSessions = true
+					}
 					continue
 				}
 
@@ -204,8 +208,11 @@ export const useSessionStore = defineStore('session', {
 
 				// If we can not find an attendeeId for session - participant is missing from the list
 				if (!session.attendeeId) {
-					console.debug('Possible orphan session: %s', JSON.stringify(user))
-					hasUnknownSessions = true
+					// Internal clients (recording server) are never in the participants list
+					if (!('internal' in user && user.internal)) {
+						console.debug('Possible orphan session: %s', JSON.stringify(user))
+						hasUnknownSessions = true
+					}
 					continue
 				}
 

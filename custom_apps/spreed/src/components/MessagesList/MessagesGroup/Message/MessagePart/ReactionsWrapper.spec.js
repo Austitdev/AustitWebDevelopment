@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2023 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -211,6 +211,36 @@ describe('ReactionsWrapper.vue', () => {
 				messageId: reactionsProps.id,
 				selectedEmoji: '❤️',
 			})
+		})
+
+		test('emits the open state of the emoji picker', async () => {
+			// Arrange
+			const wrapper = mountReactions({
+				...reactionsProps,
+				'onUpdate:isEmojiPickerOpen': (isEmojiPickerOpen) => wrapper.setProps({ isEmojiPickerOpen }),
+			})
+			const emojiPicker = wrapper.findComponent(NcEmojiPicker)
+
+			// Act: reopened before the closing transition ended
+			await emojiPicker.vm.$emit('afterShow')
+			await emojiPicker.vm.$emit('afterShow')
+			await emojiPicker.vm.$emit('afterHide')
+			// Closed before the opening transition ended
+			await emojiPicker.vm.$emit('afterHide')
+
+			// Assert
+			expect(wrapper.emitted('update:isEmojiPickerOpen')).toEqual([[true], [true], [false], [false]])
+		})
+
+		test('emits that the emoji picker is closed when it is removed', async () => {
+			// Arrange
+			const wrapper = mountReactions(reactionsProps)
+
+			// Act
+			await wrapper.setProps({ canReact: false })
+
+			// Assert
+			expect(wrapper.emitted('update:isEmojiPickerOpen')).toEqual([[false]])
 		})
 
 		test('dispatches store actions upon clicking a reaction buttons', async () => {

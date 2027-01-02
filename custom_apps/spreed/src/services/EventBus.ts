@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2019 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -13,7 +13,7 @@ import type {
 	StandaloneSignalingJoinSession,
 	StandaloneSignalingUpdateSession,
 } from '../types/index.ts'
-import type { components } from '../types/openapi/openapi-full.ts'
+import type { components } from '../types/openapi/openapi.ts'
 
 import mitt from 'mitt'
 

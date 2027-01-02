@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2024 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -52,7 +52,9 @@ class StandaloneTest {
 			CSPObserver = new ReportingObserver(
 				([report]) => {
 					CSPViolation = {
-						...report.toJSON(),
+						type: report.type,
+						url: report.url,
+						body: report.body,
 						message: 'CSP violation while connecting to WebSocket. Page reload is required',
 					}
 				},

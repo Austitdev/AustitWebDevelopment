@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2025 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -143,6 +143,8 @@ export function useGetMessagesProvider() {
 				store.dispatch('cancelPollNewMessages', { requestId: oldToken })
 				chatRelaySupported = null
 				clearInterval(fallbackPollInterval)
+				clearTimeout(pollingTimeout)
+				pollingTimeout = undefined
 			}
 
 			if (newToken && canGetMessages) {
@@ -182,6 +184,7 @@ export function useGetMessagesProvider() {
 		store.dispatch('cancelPollNewMessages', { requestId: currentToken.value })
 		clearInterval(pollingTimeout)
 		clearInterval(expirationInterval)
+		clearInterval(fallbackPollInterval)
 	})
 
 	/**
@@ -280,7 +283,9 @@ export function useGetMessagesProvider() {
 				// message is the first one in the block, try to get some messages above
 				isInitialisingMessages.value = true
 				await getOldMessages(token, false, { messageId, threadId })
-				isInitialisingMessages.value = false
+				if (currentToken.value === token) {
+					isInitialisingMessages.value = false
+				}
 			}
 		}
 
@@ -345,6 +350,11 @@ export function useGetMessagesProvider() {
 			}
 		} else {
 			await checkContextAndFocusMessage(token, contextMessageId.value, contextThreadId.value, focusMessageId !== null)
+		}
+
+		if (currentToken.value !== token) {
+			// Switched away while loading, the new conversation owns the state now
+			return
 		}
 
 		isInitialisingMessages.value = false
@@ -570,6 +580,9 @@ export function useGetMessagesProvider() {
 
 			clearTimeout(pollingTimeout)
 			if (chatRelaySupported) {
+				if (lastKnownMessageId) {
+					chatStore.setLastServerResponseId(token, chatStore.getLastServerResponseId(token) ?? lastKnownMessageId)
+				}
 				restartFallbackPollNewMessages()
 				return
 			}

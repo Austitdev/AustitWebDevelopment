@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2021 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -706,6 +706,16 @@ describe('MessagesList.vue', () => {
 				previousMessageId: 110,
 				nextMessageId: 0,
 			})
+		})
+	})
+
+	describe('scrolling', () => {
+		test('ignores a scroll event fired while the list is being torn down', () => {
+			const wrapper = mountMessagesList()
+			const { vm } = wrapper
+			wrapper.unmount()
+
+			expect(() => vm.onScroll({ target: { scrollTop: 0 } })).not.toThrow()
 		})
 	})
 })

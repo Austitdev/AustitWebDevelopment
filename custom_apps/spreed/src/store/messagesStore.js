@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2019 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -536,18 +536,6 @@ const actions = {
 				sharedItemsStore.deleteSharedItemFromMessage(token, message.parent.id)
 			} else {
 				reactionsStore.processReaction(token, message)
-			}
-
-			// One-to-one conversations show reactions as last message
-			if (fromRealtime && conversation?.type === CONVERSATION.TYPE.ONE_TO_ONE) {
-				if (message.systemMessage === MESSAGE.SYSTEM_TYPE.REACTION
-					&& message.id > conversation.lastMessage?.id) {
-					context.commit('updateConversationLastMessage', { token, lastMessage: message })
-				} else if (message.systemMessage === MESSAGE.SYSTEM_TYPE.REACTION_REVOKED
-					&& conversation.lastMessage?.systemMessage === MESSAGE.SYSTEM_TYPE.REACTION) {
-					// Server already rolled back lastMessage, store may not hold that message
-					context.dispatch('fetchConversation', { token })
-				}
 			}
 
 			if ([MESSAGE.SYSTEM_TYPE.MESSAGE_DELETED, MESSAGE.SYSTEM_TYPE.MESSAGE_EDITED].includes(message.systemMessage)) {

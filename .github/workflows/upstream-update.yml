@@ -191,6 +191,15 @@ jobs:
               git rm -q "custom_apps/spreed/$pfad"
             done < "$SPREED_LOESCH"
             SPREED_STATUS="aktualisiert"
+            # vendor/ liegt nicht im Upstream-Git (nur in App-Store-Paketen):
+            # Bei geaenderter composer.lock vendor neu bauen, sonst bleibt die
+            # App unbrauchbar (autoload fehlt).
+            if git diff --quiet HEAD -- custom_apps/spreed/composer.lock; then
+              echo "composer.lock unveraendert - vendor bleibt stehen."
+            else
+              echo "composer.lock geaendert - vendor wird neu gebaut ..."
+              (cd custom_apps/spreed && composer install --no-dev --no-interaction --no-progress 2>&1 | tail -2)
+            fi
             echo "spreed: $(grep -c . "$SPREED_SICHER" || true) uebernommen, $(grep -c . "$SPREED_LOESCH" || true) entfernt, $(grep -c . "$SPREED_KONFLIKT" || true) ausgespart (unsere Aenderungen)"
           else
             echo "spreed bereits aktuell ($SPREED_BASE_TAG)."

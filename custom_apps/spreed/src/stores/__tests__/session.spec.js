@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2025 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -652,6 +652,28 @@ describe('sessionStore', () => {
 					sessionId: 'nextcloud-session-id-unknown',
 					signalingSessionId: 'session-id-unknown',
 				})
+		})
+
+		it('should not handle internal clients as unknown sessions on change', () => {
+			// Arrange
+			populateParticipantsStore()
+			sessionStore.updateSessions(TOKEN, [{
+				userid: '',
+				sessionid: 'session-id-recording',
+				roomsessionid: 'nextcloud-session-id-recording',
+			}])
+			const participantsPayload = [{
+				sessionId: 'session-id-recording',
+				inCall: 1,
+				lastPing: 1717192800,
+				internal: true,
+			}]
+
+			// Act
+			const unknownResults = sessionStore.updateSessions(TOKEN, participantsPayload)
+
+			// Assert
+			expect(unknownResults).toBeFalsy()
 		})
 
 		it('should update participant objects for a known session on call disconnect', () => {

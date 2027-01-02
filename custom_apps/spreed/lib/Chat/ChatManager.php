@@ -477,13 +477,7 @@ class ChatManager {
 			}
 
 			// Update last_message
-			if ($comment->getActorType() !== Attendee::ACTOR_BOTS
-				|| $comment->getActorId() === Attendee::ACTOR_ID_CHANGELOG
-				|| str_starts_with((string)$comment->getActorId(), Attendee::ACTOR_BOT_PREFIX)) {
-				$this->roomService->setLastMessage($chat, $comment);
-			} else {
-				$this->roomService->setLastActivity($chat, $comment->getCreationDateTime());
-			}
+			$this->roomService->setLastMessage($chat, $comment);
 
 			$alreadyNotifiedUsers = [];
 			$usersDirectlyMentioned = $this->notifier->getMentionedUserIds($comment);
@@ -606,6 +600,15 @@ class ChatManager {
 			return;
 		}
 
+		if (!$participant->hasModeratorPermissions(false)) {
+			$attendee = $participant->getAttendee();
+			if (!($attendee->getActorType() === $poll->getActorType()
+				&& $attendee->getActorId() === $poll->getActorId())) {
+				// Only moderators or the poll creator can delete it
+				return;
+			}
+		}
+
 		if ($poll->getStatus() === Poll::STATUS_CLOSED) {
 			$closingMessages = $this->commentsManager->searchForObjects(
 				json_encode([
@@ -625,15 +628,6 @@ class ChatManager {
 			);
 			foreach ($closingMessages as $closingMessage) {
 				$this->deleteMessage($room, $closingMessage, $participant, $deletionTime);
-			}
-		}
-
-		if (!$participant->hasModeratorPermissions(false)) {
-			$attendee = $participant->getAttendee();
-			if (!($attendee->getActorType() === $poll->getActorType()
-				&& $attendee->getActorId() === $poll->getActorId())) {
-				// Only moderators or the poll creator can delete it
-				return;
 			}
 		}
 
@@ -1024,11 +1018,7 @@ class ChatManager {
 		$key = $chat->getId() . '-' . $chat->getLastMessageId() . '-' . $lastReadMessage;
 		$unreadCount = $this->unreadCountCache->get($key);
 		if ($unreadCount === null) {
-			$verbs = [self::VERB_MESSAGE, self::VERB_OBJECT_SHARED];
-			if ($chat->getType() === Room::TYPE_ONE_TO_ONE) {
-				$verbs[] = self::VERB_REACTION;
-			}
-			$unreadCount = $this->commentsManager->getNumberOfCommentsWithVerbsForObjectSinceComment('chat', (string)$chat->getId(), $lastReadMessage, $verbs);
+			$unreadCount = $this->commentsManager->getNumberOfCommentsWithVerbsForObjectSinceComment('chat', (string)$chat->getId(), $lastReadMessage, [self::VERB_MESSAGE, self::VERB_OBJECT_SHARED]);
 			$this->unreadCountCache->set($key, $unreadCount, 1800);
 		}
 		return $unreadCount;
@@ -1348,11 +1338,14 @@ class ChatManager {
 	}
 
 	public function deleteExpiredMessages(): void {
+		$now = $this->timeFactory->getDateTime();
 		foreach ($this->commentsManager->getExpiredObjectSharedMessages() as ['token' => $token, 'comment' => $comment]) {
 			$this->moveConversationFolderAttachment($comment, $token, json_decode($comment->getMessage(), true) ?? []);
 		}
 
 		$this->commentsManager->deleteCommentsExpiredAtObject('chat', '');
+		$this->attachmentService->deleteExpired($now);
+		$this->pollService->deleteExpired($now);
 	}
 
 	public function fileOfMessageExists(string $message): bool {

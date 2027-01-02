@@ -1,7 +1,8 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2024 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
+
 import type { Capabilities } from '../types/index.ts'
 
 import { CHAT_STYLE, CONVERSATION, SIGNALING } from '../constants.ts'
@@ -146,6 +147,8 @@ export const mockedCapabilities: Capabilities = {
 				allowed: true,
 				folder: '/Talk',
 				'conversation-subfolders': true,
+				'default-allow-edit': false,
+				'default-original-quality': false,
 			},
 			call: {
 				enabled: true,
@@ -227,6 +230,8 @@ export const mockedCapabilities: Capabilities = {
 				'allowed',
 				'folder',
 				'conversation-subfolders',
+				'default-allow-edit',
+				'default-original-quality',
 			],
 			call: [
 				'predefined-backgrounds',
